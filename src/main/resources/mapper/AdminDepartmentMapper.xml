@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.AdminDepartmentMapper">
+
+    <resultMap id="DeptVOMap" type="com.school.mgmt.dto.admin.DeptVO">
+        <id     property="deptId"       column="dept_id"/>
+        <result property="deptName"     column="dept_name"/>
+        <result property="majorCount"   column="major_count"/>
+        <result property="teacherCount" column="teacher_count"/>
+        <result property="courseCount"  column="course_count"/>
+    </resultMap>
+
+    <!--
+        过滤片段 —— count / list 共用,确保两边 WHERE 一致(否则分页 total 不准)。
+    -->
+    <sql id="listFilters">
+        FROM department d
+        WHERE 1=1
+        <if test="keyword != null and keyword != ''">
+          AND d.dept_name LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+    </sql>
+
+    <select id="countList" resultType="long">
+        SELECT COUNT(*)
+        <include refid="listFilters"/>
+    </select>
+
+    <!--
+        相关子查询拿统计:院系规模小(学校通常 < 30 个),子查询直观、无行膨胀。
+        LEFT JOIN GROUP BY 在多 FK 时 N×M 行膨胀容易出 bug。
+    -->
+    <select id="findList" resultMap="DeptVOMap">
+        SELECT
+            d.dept_id,
+            d.dept_name,
+            (SELECT COUNT(*) FROM major   m WHERE m.dept_id = d.dept_id) AS major_count,
+            (SELECT COUNT(*) FROM teacher t WHERE t.dept_id = d.dept_id) AS teacher_count,
+            (SELECT COUNT(*) FROM course  c WHERE c.dept_id = d.dept_id) AS course_count
+        <include refid="listFilters"/>
+        ORDER BY d.dept_id ASC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="findVOById" resultMap="DeptVOMap">
+        SELECT
+            d.dept_id,
+            d.dept_name,
+            (SELECT COUNT(*) FROM major   m WHERE m.dept_id = d.dept_id) AS major_count,
+            (SELECT COUNT(*) FROM teacher t WHERE t.dept_id = d.dept_id) AS teacher_count,
+            (SELECT COUNT(*) FROM course  c WHERE c.dept_id = d.dept_id) AS course_count
+        FROM department d
+        WHERE d.dept_id = #{deptId}
+    </select>
+
+    <select id="countByName" resultType="long">
+        SELECT COUNT(*) FROM department WHERE dept_name = #{deptName}
+    </select>
+
+    <select id="countByNameExcludingId" resultType="long">
+        SELECT COUNT(*)
+        FROM department
+        WHERE dept_name = #{deptName}
+          AND dept_id != #{excludeDeptId}
+    </select>
+
+    <!--
+        删除前 FK 检查范式:一次 SQL 拿 3 个 count,Service 据此拼具体数字 msg。
+        后续 admin 模块的删除接口照抄这个范式。
+    -->
+    <select id="countReferences" resultType="map">
+        SELECT
+            (SELECT COUNT(*) FROM major   WHERE dept_id = #{deptId}) AS major_count,
+            (SELECT COUNT(*) FROM teacher WHERE dept_id = #{deptId}) AS teacher_count,
+            (SELECT COUNT(*) FROM course  WHERE dept_id = #{deptId}) AS course_count
+    </select>
+
+    <insert id="insert" parameterType="com.school.mgmt.entity.Department"
+            useGeneratedKeys="true" keyProperty="deptId">
+        INSERT INTO department (dept_name) VALUES (#{deptName})
+    </insert>
+
+    <update id="updateName">
+        UPDATE department SET dept_name = #{deptName} WHERE dept_id = #{deptId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM department WHERE dept_id = #{deptId}
+    </delete>
+</mapper>

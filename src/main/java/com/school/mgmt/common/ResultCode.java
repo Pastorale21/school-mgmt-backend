@@ -35,6 +35,7 @@ public enum ResultCode {
 
     PARAM_INVALID(9001, "参数错误"),
     RESOURCE_NOT_FOUND(9002, "资源不存在"),
+    OPERATION_CONFLICT(9003, "操作冲突"),
     SYSTEM_ERROR(9999, "服务器内部错误");
 
     private final int code;

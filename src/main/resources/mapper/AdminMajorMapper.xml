@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.AdminMajorMapper">
+
+    <resultMap id="MajorVOMap" type="com.school.mgmt.dto.admin.MajorVO">
+        <id     property="majorId"      column="major_id"/>
+        <result property="deptId"       column="dept_id"/>
+        <result property="deptName"     column="dept_name"/>
+        <result property="majorName"    column="major_name"/>
+        <result property="totalCredits" column="total_credits"/>
+        <result property="studentCount" column="student_count"/>
+    </resultMap>
+
+    <sql id="listFilters">
+        FROM major m
+        JOIN department d ON d.dept_id = m.dept_id
+        WHERE 1=1
+        <if test="deptId != null">
+          AND m.dept_id = #{deptId}
+        </if>
+        <if test="keyword != null and keyword != ''">
+          AND m.major_name LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+    </sql>
+
+    <select id="countList" resultType="long">
+        SELECT COUNT(*)
+        <include refid="listFilters"/>
+    </select>
+
+    <select id="findList" resultMap="MajorVOMap">
+        SELECT
+            m.major_id,
+            m.dept_id,
+            d.dept_name,
+            m.major_name,
+            m.total_credits,
+            (SELECT COUNT(*) FROM student s WHERE s.major_id = m.major_id) AS student_count
+        <include refid="listFilters"/>
+        ORDER BY m.major_id ASC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="findVOById" resultMap="MajorVOMap">
+        SELECT
+            m.major_id,
+            m.dept_id,
+            d.dept_name,
+            m.major_name,
+            m.total_credits,
+            (SELECT COUNT(*) FROM student s WHERE s.major_id = m.major_id) AS student_count
+        FROM major m
+        JOIN department d ON d.dept_id = m.dept_id
+        WHERE m.major_id = #{majorId}
+    </select>
+
+    <select id="countByDeptAndName" resultType="long">
+        SELECT COUNT(*) FROM major
+        WHERE dept_id = #{deptId}
+          AND major_name = #{majorName}
+    </select>
+
+    <select id="countByDeptAndNameExcludingId" resultType="long">
+        SELECT COUNT(*) FROM major
+        WHERE dept_id = #{deptId}
+          AND major_name = #{majorName}
+          AND major_id != #{excludeMajorId}
+    </select>
+
+    <select id="countDept" resultType="long">
+        SELECT COUNT(*) FROM department WHERE dept_id = #{deptId}
+    </select>
+
+    <select id="countReferences" resultType="map">
+        SELECT
+            (SELECT COUNT(*) FROM student WHERE major_id = #{majorId}) AS student_count
+    </select>
+
+    <insert id="insert" parameterType="com.school.mgmt.entity.Major"
+            useGeneratedKeys="true" keyProperty="majorId">
+        INSERT INTO major (dept_id, major_name, total_credits)
+        VALUES (#{deptId}, #{majorName}, #{totalCredits})
+    </insert>
+
+    <update id="update" parameterType="com.school.mgmt.entity.Major">
+        UPDATE major
+        SET dept_id       = #{deptId},
+            major_name    = #{majorName},
+            total_credits = #{totalCredits}
+        WHERE major_id = #{majorId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM major WHERE major_id = #{majorId}
+    </delete>
+</mapper>
