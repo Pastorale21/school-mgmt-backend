@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.AdminUserMapper">
+
+    <resultMap id="UserListVOMap" type="com.school.mgmt.dto.admin.UserListVO">
+        <id     property="userId"      column="user_id"/>
+        <result property="username"    column="username"/>
+        <result property="role"        column="role"/>
+        <result property="email"       column="email"/>
+        <result property="phone"       column="phone"/>
+        <result property="status"      column="status"/>
+        <result property="lastLoginAt" column="last_login_at"/>
+        <result property="createdAt"   column="created_at"/>
+        <result property="name"        column="name"/>
+        <result property="refId"       column="ref_id"/>
+    </resultMap>
+
+    <resultMap id="UserMap" type="com.school.mgmt.entity.User">
+        <id     property="userId"       column="user_id"/>
+        <result property="username"     column="username"/>
+        <result property="passwordHash" column="password_hash"/>
+        <result property="role"         column="role"/>
+        <result property="email"        column="email"/>
+        <result property="phone"        column="phone"/>
+        <result property="status"       column="status"/>
+        <result property="lastLoginAt"  column="last_login_at"/>
+        <result property="createdAt"    column="created_at"/>
+    </resultMap>
+
+    <resultMap id="StudentProfileVOMap" type="com.school.mgmt.dto.admin.StudentProfileVO">
+        <id     property="studentId"    column="student_id"/>
+        <result property="name"         column="name"/>
+        <result property="gender"       column="gender"/>
+        <result property="enrollYear"   column="enroll_year"/>
+        <result property="majorId"      column="major_id"/>
+        <result property="majorName"    column="major_name"/>
+        <result property="deptId"       column="dept_id"/>
+        <result property="deptName"     column="dept_name"/>
+        <result property="className"    column="class_name"/>
+        <result property="totalCredits" column="total_credits"/>
+        <result property="gpa"          column="gpa"/>
+    </resultMap>
+
+    <resultMap id="TeacherProfileVOMap" type="com.school.mgmt.dto.admin.TeacherProfileVO">
+        <id     property="teacherId" column="teacher_id"/>
+        <result property="name"      column="name"/>
+        <result property="deptId"    column="dept_id"/>
+        <result property="deptName"  column="dept_name"/>
+        <result property="title"     column="title"/>
+    </resultMap>
+
+    <!--
+        过滤片段:count / list 共用,WHERE 必须严格一致,否则分页 total 不准。
+        keyword 模糊搜 user.username + student.name + teacher.name(三表并集)。
+    -->
+    <sql id="listFilters">
+        FROM `user` u
+        LEFT JOIN student s ON s.user_id = u.user_id
+        LEFT JOIN teacher t ON t.user_id = u.user_id
+        WHERE 1=1
+        <if test="role != null and role != ''">
+          AND u.role = #{role}
+        </if>
+        <if test="status != null">
+          AND u.status = #{status}
+        </if>
+        <if test="keyword != null and keyword != ''">
+          AND (
+            u.username LIKE CONCAT('%', #{keyword}, '%')
+            OR s.name  LIKE CONCAT('%', #{keyword}, '%')
+            OR t.name  LIKE CONCAT('%', #{keyword}, '%')
+          )
+        </if>
+    </sql>
+
+    <select id="countList" resultType="long">
+        SELECT COUNT(*)
+        <include refid="listFilters"/>
+    </select>
+
+    <select id="findList" resultMap="UserListVOMap">
+        SELECT
+            u.user_id, u.username, u.role, u.email, u.phone,
+            u.status, u.last_login_at, u.created_at,
+            COALESCE(s.name, t.name)             AS name,
+            COALESCE(s.student_id, t.teacher_id) AS ref_id
+        <include refid="listFilters"/>
+        ORDER BY u.user_id ASC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="findUserById" resultMap="UserMap">
+        SELECT user_id, username, password_hash, role, email, phone,
+               status, last_login_at, created_at
+        FROM `user`
+        WHERE user_id = #{userId}
+    </select>
+
+    <select id="findStudentProfileByUserId" resultMap="StudentProfileVOMap">
+        SELECT
+            s.student_id, s.name, s.gender, s.enroll_year,
+            s.major_id, m.major_name,
+            m.dept_id, d.dept_name,
+            s.class_name, s.total_credits, s.gpa
+        FROM student s
+        JOIN major m      ON m.major_id = s.major_id
+        JOIN department d ON d.dept_id  = m.dept_id
+        WHERE s.user_id = #{userId}
+    </select>
+
+    <select id="findTeacherProfileByUserId" resultMap="TeacherProfileVOMap">
+        SELECT
+            t.teacher_id, t.name, t.dept_id, d.dept_name, t.title
+        FROM teacher t
+        JOIN department d ON d.dept_id = t.dept_id
+        WHERE t.user_id = #{userId}
+    </select>
+
+    <select id="countByUsername" resultType="long">
+        SELECT COUNT(*) FROM `user` WHERE username = #{username}
+    </select>
+
+    <select id="countByStudentId" resultType="long">
+        SELECT COUNT(*) FROM student WHERE student_id = #{studentId}
+    </select>
+
+    <select id="countByTeacherId" resultType="long">
+        SELECT COUNT(*) FROM teacher WHERE teacher_id = #{teacherId}
+    </select>
+
+    <select id="countMajor" resultType="long">
+        SELECT COUNT(*) FROM major WHERE major_id = #{majorId}
+    </select>
+
+    <select id="countDept" resultType="long">
+        SELECT COUNT(*) FROM department WHERE dept_id = #{deptId}
+    </select>
+
+    <insert id="insertUser" parameterType="com.school.mgmt.entity.User"
+            useGeneratedKeys="true" keyProperty="userId">
+        INSERT INTO `user` (username, password_hash, role, email, phone, status)
+        VALUES (#{username}, #{passwordHash}, #{role}, #{email}, #{phone}, #{status})
+    </insert>
+
+    <!--
+        student/teacher 主键不是自增 —— 学号/工号由前端传入。直接 INSERT,如果重复
+        会触发 PK 冲突 SQLException;不过 Service 在 INSERT 之前已经 countByStudentId
+        校验过了,理论上不会到这一步。
+    -->
+    <insert id="insertStudent" parameterType="com.school.mgmt.entity.Student">
+        INSERT INTO student (student_id, user_id, major_id, name, gender, enroll_year,
+                             class_name, total_credits, gpa)
+        VALUES (#{studentId}, #{userId}, #{majorId}, #{name}, #{gender}, #{enrollYear},
+                #{className}, #{totalCredits}, #{gpa})
+    </insert>
+
+    <insert id="insertTeacher" parameterType="com.school.mgmt.entity.Teacher">
+        INSERT INTO teacher (teacher_id, user_id, dept_id, name, title)
+        VALUES (#{teacherId}, #{userId}, #{deptId}, #{name}, #{title})
+    </insert>
+
+    <!--
+        adm-U4 user 表只允许改 email / phone(决策 D)。
+        部分更新 —— null 字段跳过,前端只传想改的那几个。Service 调用前确保
+        email / phone 至少一个非 null,否则 &lt;set&gt; 为空会触发 SQL 语法错误。
+    -->
+    <update id="updateUserEmailPhone">
+        UPDATE `user`
+        <set>
+            <if test="email != null">email = #{email},</if>
+            <if test="phone != null">phone = #{phone},</if>
+        </set>
+        WHERE user_id = #{userId}
+    </update>
+
+    <!--
+        student profile 部分更新。null 字段跳过 —— "传了的字段才改"。
+        不更新 student_id / user_id / total_credits / gpa(决策 D + 冗余字段保护)。
+    -->
+    <update id="updateStudentProfile">
+        UPDATE student
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="gender != null">gender = #{gender},</if>
+            <if test="enrollYear != null">enroll_year = #{enrollYear},</if>
+            <if test="majorId != null">major_id = #{majorId},</if>
+            <if test="className != null">class_name = #{className},</if>
+        </set>
+        WHERE user_id = #{userId}
+    </update>
+
+    <update id="updateTeacherProfile">
+        UPDATE teacher
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="deptId != null">dept_id = #{deptId},</if>
+            <if test="title != null">title = #{title},</if>
+        </set>
+        WHERE user_id = #{userId}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE `user` SET status = #{status} WHERE user_id = #{userId}
+    </update>
+
+    <update id="updatePasswordHash">
+        UPDATE `user` SET password_hash = #{passwordHash} WHERE user_id = #{userId}
+    </update>
+</mapper>

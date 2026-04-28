@@ -18,6 +18,10 @@ public enum ResultCode {
     OLD_PASSWORD_WRONG(1006, "原密码错误"),
     NEW_PASSWORD_INVALID(1007, "新密码格式不合法"),
 
+    USERNAME_EXISTS(2001, "用户名已存在"),
+    REF_ID_EXISTS(2002, "学号或工号已存在"),
+    CANNOT_DEACTIVATE_SELF(2003, "不能停用自己"),
+
     ENROLL_NOT_ENROLL_PHASE(4001, "当前不在选课阶段"),
     ENROLL_DUPLICATE(4002, "已选过该课程"),
     ENROLL_FULL(4003, "课程容量已满"),
