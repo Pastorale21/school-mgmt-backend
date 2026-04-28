@@ -15,10 +15,21 @@
         <result property="gpa"           column="gpa"/>
     </resultMap>
 
+    <sql id="studentColumns">
+        student_id, user_id, major_id, name, gender, enroll_year, class_name, total_credits, gpa
+    </sql>
+
     <select id="findByUserId" parameterType="int" resultMap="StudentResultMap">
-        SELECT student_id, user_id, major_id, name, gender, enroll_year, class_name, total_credits, gpa
+        SELECT <include refid="studentColumns"/>
         FROM student
         WHERE user_id = #{userId}
+        LIMIT 1
+    </select>
+
+    <select id="findById" parameterType="string" resultMap="StudentResultMap">
+        SELECT <include refid="studentColumns"/>
+        FROM student
+        WHERE student_id = #{studentId}
         LIMIT 1
     </select>
 </mapper>

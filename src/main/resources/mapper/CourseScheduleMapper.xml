@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.CourseScheduleMapper">
+
+    <resultMap id="ScheduleResultMap" type="com.school.mgmt.entity.CourseSchedule">
+        <id     property="scheduleId"   column="schedule_id"/>
+        <result property="offeringId"   column="offering_id"/>
+        <result property="dayOfWeek"    column="day_of_week"/>
+        <result property="startSection" column="start_section"/>
+        <result property="endSection"   column="end_section"/>
+        <result property="startWeek"    column="start_week"/>
+        <result property="endWeek"      column="end_week"/>
+        <result property="classroom"    column="classroom"/>
+    </resultMap>
+
+    <sql id="scheduleColumns">
+        schedule_id, offering_id, day_of_week, start_section, end_section, start_week, end_week, classroom
+    </sql>
+
+    <select id="findByOfferingId" parameterType="int" resultMap="ScheduleResultMap">
+        SELECT <include refid="scheduleColumns"/>
+        FROM course_schedule
+        WHERE offering_id = #{offeringId}
+        ORDER BY day_of_week, start_section
+    </select>
+
+    <select id="findByOfferingIds" resultMap="ScheduleResultMap">
+        SELECT <include refid="scheduleColumns"/>
+        FROM course_schedule
+        WHERE offering_id IN
+        <foreach collection="offeringIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ORDER BY offering_id, day_of_week, start_section
+    </select>
+
+    <!--
+        学生在某学期 status='selected' 的所有时间段。
+        course_schedule s -> enrollment 走 offering_id 关联,过滤 student_id 和 semester_id。
+    -->
+    <select id="findByStudentAndSemester" resultMap="ScheduleResultMap">
+        SELECT s.schedule_id, s.offering_id, s.day_of_week, s.start_section, s.end_section,
+               s.start_week, s.end_week, s.classroom
+        FROM course_schedule s
+        JOIN course_offering o ON s.offering_id = o.offering_id
+        JOIN enrollment e ON e.offering_id = o.offering_id
+        WHERE e.student_id = #{studentId}
+          AND o.semester_id = #{semesterId}
+          AND e.status = 'selected'
+        ORDER BY s.day_of_week, s.start_section
+    </select>
+</mapper>

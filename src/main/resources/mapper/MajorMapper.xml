@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.MajorMapper">
+
+    <resultMap id="MajorResultMap" type="com.school.mgmt.entity.Major">
+        <id     property="majorId"      column="major_id"/>
+        <result property="deptId"       column="dept_id"/>
+        <result property="majorName"    column="major_name"/>
+        <result property="totalCredits" column="total_credits"/>
+    </resultMap>
+
+    <select id="findById" parameterType="int" resultMap="MajorResultMap">
+        SELECT major_id, dept_id, major_name, total_credits
+        FROM major
+        WHERE major_id = #{majorId}
+        LIMIT 1
+    </select>
+</mapper>

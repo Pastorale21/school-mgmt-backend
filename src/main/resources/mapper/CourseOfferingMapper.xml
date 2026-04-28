@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.CourseOfferingMapper">
+
+    <resultMap id="OfferingResultMap" type="com.school.mgmt.entity.CourseOffering">
+        <id     property="offeringId"    column="offering_id"/>
+        <result property="courseId"      column="course_id"/>
+        <result property="teacherId"     column="teacher_id"/>
+        <result property="semesterId"    column="semester_id"/>
+        <result property="classSection"  column="class_section"/>
+        <result property="capacity"      column="capacity"/>
+        <result property="currentCount"  column="current_count"/>
+    </resultMap>
+
+    <sql id="offeringColumns">
+        offering_id, course_id, teacher_id, semester_id, class_section, capacity, current_count
+    </sql>
+
+    <!--
+        可选课列表过滤条件复用片段。
+        course_offering 别名 o,course 别名 c,teacher 别名 t。
+        keyword:模糊匹配 course_name 或 teacher.name
+        courseType:精确匹配 course.course_type
+    -->
+    <sql id="availableFilters">
+        FROM course_offering o
+        JOIN course c ON o.course_id = c.course_id
+        JOIN teacher t ON o.teacher_id = t.teacher_id
+        WHERE o.semester_id = #{semesterId}
+        <if test="keyword != null and keyword != ''">
+            AND (c.course_name LIKE CONCAT('%', #{keyword}, '%')
+                 OR t.name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="courseType != null and courseType != ''">
+            AND c.course_type = #{courseType}
+        </if>
+    </sql>
+
+    <select id="findById" parameterType="int" resultMap="OfferingResultMap">
+        SELECT <include refid="offeringColumns"/>
+        FROM course_offering
+        WHERE offering_id = #{offeringId}
+        LIMIT 1
+    </select>
+
+    <select id="findByIds" resultMap="OfferingResultMap">
+        SELECT <include refid="offeringColumns"/>
+        FROM course_offering
+        WHERE offering_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <!--
+        stu-2 主查询。投影只取 course_offering 的 7 个字段(filter 用 JOIN);
+        ORDER BY 课程名 + 班次,稳定排序便于分页。
+    -->
+    <select id="findAvailable" resultMap="OfferingResultMap">
+        SELECT o.offering_id, o.course_id, o.teacher_id, o.semester_id,
+               o.class_section, o.capacity, o.current_count
+        <include refid="availableFilters"/>
+        ORDER BY c.course_name ASC, o.class_section ASC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countAvailable" resultType="long">
+        SELECT COUNT(*)
+        <include refid="availableFilters"/>
+    </select>
+
+    <update id="decreaseCount">
+        UPDATE course_offering
+        SET current_count = current_count - 1
+        WHERE offering_id = #{offeringId} AND current_count > 0
+    </update>
+</mapper>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.EnrollmentMapper">
+
+    <resultMap id="EnrollmentResultMap" type="com.school.mgmt.entity.Enrollment">
+        <id     property="enrollmentId" column="enrollment_id"/>
+        <result property="studentId"    column="student_id"/>
+        <result property="offeringId"   column="offering_id"/>
+        <result property="enrollTime"   column="enroll_time"/>
+        <result property="isRetake"     column="is_retake"/>
+        <result property="status"       column="status"/>
+    </resultMap>
+
+    <sql id="enrollmentColumns">
+        enrollment_id, student_id, offering_id, enroll_time, is_retake, status
+    </sql>
+
+    <select id="findById" parameterType="int" resultMap="EnrollmentResultMap">
+        SELECT <include refid="enrollmentColumns"/>
+        FROM enrollment
+        WHERE enrollment_id = #{enrollmentId}
+        LIMIT 1
+    </select>
+
+    <select id="findByIds" resultMap="EnrollmentResultMap">
+        SELECT <include refid="enrollmentColumns"/>
+        FROM enrollment
+        WHERE enrollment_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="findByStudentAndOffering" resultMap="EnrollmentResultMap">
+        SELECT <include refid="enrollmentColumns"/>
+        FROM enrollment
+        WHERE student_id = #{studentId} AND offering_id = #{offeringId}
+        LIMIT 1
+    </select>
+
+    <!--
+        学生在某学期 status='selected' 的所有 offering_id。
+        JOIN course_offering 拿 semester_id 过滤(enrollment 表自己没存学期)。
+    -->
+    <select id="findActiveOfferingIdsByStudentSemester" resultType="int">
+        SELECT e.offering_id
+        FROM enrollment e
+        JOIN course_offering o ON e.offering_id = o.offering_id
+        WHERE e.student_id = #{studentId}
+          AND o.semester_id = #{semesterId}
+          AND e.status = 'selected'
+    </select>
+
+    <update id="updateStatus">
+        UPDATE enrollment
+        SET status = #{status}
+        WHERE enrollment_id = #{enrollmentId}
+          AND student_id = #{studentId}
+    </update>
+</mapper>

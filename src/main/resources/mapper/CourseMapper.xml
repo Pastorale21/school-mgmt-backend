@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.CourseMapper">
+
+    <resultMap id="CourseResultMap" type="com.school.mgmt.entity.Course">
+        <id     property="courseId"      column="course_id"/>
+        <result property="deptId"        column="dept_id"/>
+        <result property="courseName"    column="course_name"/>
+        <result property="credits"       column="credits"/>
+        <result property="hours"         column="hours"/>
+        <result property="courseType"    column="course_type"/>
+        <result property="regularWeight" column="regular_weight"/>
+        <result property="examWeight"    column="exam_weight"/>
+    </resultMap>
+
+    <sql id="courseColumns">
+        course_id, dept_id, course_name, credits, hours, course_type, regular_weight, exam_weight
+    </sql>
+
+    <select id="findById" parameterType="string" resultMap="CourseResultMap">
+        SELECT <include refid="courseColumns"/>
+        FROM course
+        WHERE course_id = #{courseId}
+        LIMIT 1
+    </select>
+
+    <select id="findByIds" resultMap="CourseResultMap">
+        SELECT <include refid="courseColumns"/>
+        FROM course
+        WHERE course_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+</mapper>

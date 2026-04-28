@@ -11,10 +11,30 @@
         <result property="title"      column="title"/>
     </resultMap>
 
+    <sql id="teacherColumns">
+        teacher_id, user_id, dept_id, name, title
+    </sql>
+
     <select id="findByUserId" parameterType="int" resultMap="TeacherResultMap">
-        SELECT teacher_id, user_id, dept_id, name, title
+        SELECT <include refid="teacherColumns"/>
         FROM teacher
         WHERE user_id = #{userId}
         LIMIT 1
+    </select>
+
+    <select id="findById" parameterType="string" resultMap="TeacherResultMap">
+        SELECT <include refid="teacherColumns"/>
+        FROM teacher
+        WHERE teacher_id = #{teacherId}
+        LIMIT 1
+    </select>
+
+    <select id="findByIds" resultMap="TeacherResultMap">
+        SELECT <include refid="teacherColumns"/>
+        FROM teacher
+        WHERE teacher_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
     </select>
 </mapper>

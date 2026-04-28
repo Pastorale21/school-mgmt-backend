@@ -18,7 +18,12 @@ public enum ResultCode {
     OLD_PASSWORD_WRONG(1006, "原密码错误"),
     NEW_PASSWORD_INVALID(1007, "新密码格式不合法"),
 
+    ENROLL_NOT_DROP_PHASE(4006, "当前不在退课阶段"),
+    ENROLL_NOT_OWNER(4007, "选课记录不属于当前用户"),
+    ENROLL_CANNOT_DROP(4008, "该课程不可退"),
+
     PARAM_INVALID(9001, "参数错误"),
+    RESOURCE_NOT_FOUND(9002, "资源不存在"),
     SYSTEM_ERROR(9999, "服务器内部错误");
 
     private final int code;
