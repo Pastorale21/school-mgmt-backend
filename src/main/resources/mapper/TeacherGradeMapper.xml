@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.TeacherGradeMapper">
+
+    <resultMap id="EnrollmentWithGradeRowMap"
+               type="com.school.mgmt.dto.teacher.EnrollmentWithGradeRow">
+        <id     property="enrollmentId" column="enrollment_id"/>
+        <result property="enrollStatus" column="enroll_status"/>
+        <result property="gradeStatus"  column="grade_status"/>
+    </resultMap>
+
+    <select id="findEnrollmentsWithGrade" resultMap="EnrollmentWithGradeRowMap">
+        SELECT
+            e.enrollment_id,
+            e.status        AS enroll_status,
+            g.status        AS grade_status
+        FROM enrollment e
+        LEFT JOIN grade g ON g.enrollment_id = e.enrollment_id
+        WHERE e.offering_id = #{offeringId}
+          AND e.enrollment_id IN
+        <foreach collection="enrollmentIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <!--
+        tea-4:查这门课所有有效选课(排除 dropped)+ 对应 grade 状态。
+        与 findEnrollmentsWithGrade 的区别:范围是整个 offering,不传 ids 列表;
+        且预先过滤掉 dropped(tea-4 不关心退课学生)。
+    -->
+    <select id="findAllEnrollmentsWithGrade" resultMap="EnrollmentWithGradeRowMap">
+        SELECT
+            e.enrollment_id,
+            e.status        AS enroll_status,
+            g.status        AS grade_status
+        FROM enrollment e
+        LEFT JOIN grade g ON g.enrollment_id = e.enrollment_id
+        WHERE e.offering_id = #{offeringId}
+          AND e.status != 'dropped'
+    </select>
+
+    <!--
+        tea-4:批量提交。只动 status='draft' 的 grade,防御条件确保不会把
+        submitted/audited 错误回退。Service 已在前置校验拦下"全是 draft"才调到这里,
+        防御条件是双保险。
+    -->
+    <update id="submitGradesByOffering">
+        UPDATE grade g
+        JOIN enrollment e ON g.enrollment_id = e.enrollment_id
+        SET g.status     = 'submitted',
+            g.updated_at = CURRENT_TIMESTAMP
+        WHERE e.offering_id = #{offeringId}
+          AND e.status != 'dropped'
+          AND g.status = 'draft'
+    </update>
+
+    <!--
+        upsert:enrollment_id 上有 UNIQUE KEY (uk_enrollment),冲突走 ON DUPLICATE KEY UPDATE。
+        新行插入时 status='draft',更新时也强制改回 'draft'(语义:重新录入回到草稿态)。
+        Service 已在 processOne 第 4 步拦下 submitted/audited,不会到达这里。
+        AS new_vals 是 MySQL 8.0.19+ 别名引用方式,替代 deprecated 的 VALUES(col)。
+    -->
+    <insert id="upsert">
+        INSERT INTO grade (enrollment_id, regular_score, exam_score, total_score, gpa, status)
+        VALUES (#{enrollmentId}, #{regularScore}, #{examScore}, #{totalScore}, #{gpa}, 'draft')
+            AS new_vals
+        ON DUPLICATE KEY UPDATE
+            regular_score = new_vals.regular_score,
+            exam_score    = new_vals.exam_score,
+            total_score   = new_vals.total_score,
+            gpa           = new_vals.gpa,
+            status        = 'draft',
+            updated_at    = CURRENT_TIMESTAMP
+    </insert>
+</mapper>

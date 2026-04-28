@@ -32,6 +32,12 @@
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
 
+        <!-- AOP(@RequiresRole 注解 + 切面) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-aop</artifactId>
+        </dependency>
+
         <!-- 仅用 BCryptPasswordEncoder,不引整个 Spring Security -->
         <dependency>
             <groupId>org.springframework.security</groupId>

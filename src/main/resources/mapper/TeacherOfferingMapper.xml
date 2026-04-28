@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.TeacherOfferingMapper">
+
+    <resultMap id="TeacherOfferingRowMap" type="com.school.mgmt.dto.teacher.TeacherOfferingRow">
+        <id     property="offeringId"   column="offering_id"/>
+        <result property="courseId"     column="course_id"/>
+        <result property="courseName"   column="course_name"/>
+        <result property="classSection" column="class_section"/>
+        <result property="credits"      column="credits"/>
+        <result property="capacity"     column="capacity"/>
+        <result property="currentCount" column="current_count"/>
+        <result property="enrollCnt"    column="enroll_cnt"/>
+        <result property="gradeCnt"     column="grade_cnt"/>
+        <result property="submittedCnt" column="submitted_cnt"/>
+        <result property="auditedCnt"   column="audited_cnt"/>
+    </resultMap>
+
+    <!--
+        tea-1 主查询:教师当前(可选学期)开的全部 offering。
+        4 个聚合 count 全部排除 dropped 状态的 enrollment ——
+        退课的学生不应该被算进"该录成绩的人"里,否则 grade_status 永远 partial。
+    -->
+    <select id="selectByTeacher" resultMap="TeacherOfferingRowMap">
+        SELECT
+            o.offering_id,
+            o.course_id,
+            c.course_name,
+            o.class_section,
+            c.credits,
+            o.capacity,
+            o.current_count,
+            (SELECT COUNT(*)
+             FROM enrollment e
+             WHERE e.offering_id = o.offering_id
+               AND e.status != 'dropped') AS enroll_cnt,
+            (SELECT COUNT(*)
+             FROM grade g
+             JOIN enrollment e ON g.enrollment_id = e.enrollment_id
+             WHERE e.offering_id = o.offering_id
+               AND e.status != 'dropped') AS grade_cnt,
+            (SELECT COUNT(*)
+             FROM grade g
+             JOIN enrollment e ON g.enrollment_id = e.enrollment_id
+             WHERE e.offering_id = o.offering_id
+               AND e.status != 'dropped'
+               AND g.status = 'submitted') AS submitted_cnt,
+            (SELECT COUNT(*)
+             FROM grade g
+             JOIN enrollment e ON g.enrollment_id = e.enrollment_id
+             WHERE e.offering_id = o.offering_id
+               AND e.status != 'dropped'
+               AND g.status = 'audited') AS audited_cnt
+        FROM course_offering o
+        JOIN course c ON o.course_id = c.course_id
+        WHERE o.teacher_id = #{teacherId}
+        <if test="semesterId != null">
+            AND o.semester_id = #{semesterId}
+        </if>
+        ORDER BY o.semester_id DESC, o.course_id, o.class_section
+    </select>
+</mapper>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.GpaRuleMapper">
+
+    <resultMap id="GpaRuleResultMap" type="com.school.mgmt.entity.GpaRule">
+        <id     property="ruleId"   column="rule_id"/>
+        <result property="minScore" column="min_score"/>
+        <result property="maxScore" column="max_score"/>
+        <result property="gpa"      column="gpa"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="GpaRuleResultMap">
+        SELECT rule_id, min_score, max_score, gpa
+        FROM gpa_rule
+    </select>
+</mapper>

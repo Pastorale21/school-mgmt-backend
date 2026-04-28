@@ -27,6 +27,12 @@ public enum ResultCode {
     ENROLL_NOT_OWNER(4007, "选课记录不属于当前用户"),
     ENROLL_CANNOT_DROP(4008, "该课程不可退"),
 
+    GRADE_NOT_GRADING_PHASE(5001, "当前不在成绩录入阶段"),
+    GRADE_SCORE_OUT_OF_RANGE(5002, "分数超出范围"),
+    GRADE_ALREADY_SUBMITTED(5003, "成绩已提交,不可修改"),
+    GRADE_INCOMPLETE(5004, "存在未录入成绩的学生"),
+    GRADE_ALREADY_SUBMITTED_BATCH(5005, "已提交,不可重复操作"),
+
     PARAM_INVALID(9001, "参数错误"),
     RESOURCE_NOT_FOUND(9002, "资源不存在"),
     SYSTEM_ERROR(9999, "服务器内部错误");

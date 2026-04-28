@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.TeacherStudentMapper">
+
+    <resultMap id="StudentInOfferingRowMap" type="com.school.mgmt.dto.teacher.StudentInOfferingRow">
+        <id     property="enrollmentId" column="enrollment_id"/>
+        <result property="studentId"    column="student_id"/>
+        <result property="name"         column="name"/>
+        <result property="className"    column="class_name"/>
+        <result property="majorName"    column="major_name"/>
+        <result property="isRetake"     column="is_retake"/>
+        <result property="regularScore" column="regular_score"/>
+        <result property="examScore"    column="exam_score"/>
+        <result property="totalScore"   column="total_score"/>
+        <result property="gradeStatus"  column="grade_status"/>
+    </resultMap>
+
+    <!--
+        过滤片段:
+          - e.status != 'dropped' 排除退课记录
+          - keyword 模糊匹配学号或姓名
+        count / list 共用,两边过滤条件必须严格一致,否则分页 total 不准。
+    -->
+    <sql id="studentFilters">
+        FROM enrollment e
+        JOIN student s ON e.student_id = s.student_id
+        JOIN major   m ON s.major_id   = m.major_id
+        LEFT JOIN grade g ON g.enrollment_id = e.enrollment_id
+        WHERE e.offering_id = #{offeringId}
+          AND e.status != 'dropped'
+        <if test="keyword != null and keyword != ''">
+          AND (e.student_id LIKE CONCAT('%', #{keyword}, '%')
+            OR s.name      LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+    </sql>
+
+    <select id="countStudentsInOffering" resultType="long">
+        SELECT COUNT(*)
+        <include refid="studentFilters"/>
+    </select>
+
+    <select id="findStudentsInOffering" resultMap="StudentInOfferingRowMap">
+        SELECT
+            e.enrollment_id,
+            e.student_id,
+            s.name,
+            s.class_name,
+            m.major_name,
+            e.is_retake,
+            g.regular_score,
+            g.exam_score,
+            g.total_score,
+            g.status AS grade_status
+        <include refid="studentFilters"/>
+        ORDER BY e.student_id
+        LIMIT #{offset}, #{pageSize}
+    </select>
+</mapper>
