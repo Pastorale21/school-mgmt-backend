@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: school-mgmt
+
+  # 默认走 local profile,真实数据库/Redis 连接在 application-local.yml 里
+  # local 文件已加入 .gitignore,不进版本库;
+  # 协作者请拷贝 application-local.yml.example 为 application-local.yml 并填入自己的密码
+  profiles:
+    active: local
+
+  # JSON 序列化全局策略
+  # property-naming-strategy: Java camelCase ↔ JSON snake_case(双向)
+  # date-format / time-zone:  java.util.Date 格式;LocalDateTime 由 JacksonConfig 单独处理
+  # default-property-inclusion: NON_NULL → null 字段不输出(例如 admin 角色没有 ref_id)
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: NON_NULL
+
+# MyBatis(与环境无关,所有 profile 共享)
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
+  type-aliases-package: com.school.mgmt.entity
+  configuration:
+    map-underscore-to-camel-case: true        # 数据库 snake_case 自动转 Java camelCase
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl   # 在控制台打印执行的 SQL
+
+# 服务端口
+server:
+  port: 8080
+  servlet:
+    context-path: /                # 所有接口的根路径,默认 /,改成 /api 也行
+
+# 日志
+logging:
+  level:
+    root: INFO
+    com.school.mgmt: DEBUG          # 我们自己代码用 DEBUG 级别,看得清楚

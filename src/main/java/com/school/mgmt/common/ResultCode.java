@@ -1,0 +1,52 @@
+package com.school.mgmt.common;
+
+/**
+ * 统一错误码枚举。
+ * msg 文案与 docs/api/ 接口文档 6.1 错误码表一字不差,前端按文档对接。
+ * 段位约定见 CLAUDE.md §5.2:
+ *   1xxx 认证 / 2xxx 用户 / 3xxx 课程 / 4xxx 选课 / 5xxx 成绩 / 9xxx 系统
+ */
+public enum ResultCode {
+
+    SUCCESS(0, "ok"),
+
+    LOGIN_FAILED(1001, "用户名或密码错误"),
+    TOKEN_INVALID(1002, "未登录或 token 无效"),
+    TOKEN_EXPIRED(1003, "token 已过期"),
+    FORBIDDEN(1004, "无权限访问"),
+    ACCOUNT_DISABLED(1005, "账号已停用"),
+    OLD_PASSWORD_WRONG(1006, "原密码错误"),
+    NEW_PASSWORD_INVALID(1007, "新密码格式不合法"),
+
+    PARAM_INVALID(9001, "参数错误"),
+    SYSTEM_ERROR(9999, "服务器内部错误");
+
+    private final int code;
+    private final String msg;
+
+    ResultCode(int code, String msg) {
+        this.code = code;
+        this.msg = msg;
+    }
+
+    public int getCode() {
+        return code;
+    }
+
+    public String getMsg() {
+        return msg;
+    }
+
+    /**
+     * 反查:根据 code 找对应枚举。
+     * 找不到兜底返回 SYSTEM_ERROR,不抛异常,避免错误处理链自己再炸一次。
+     */
+    public static ResultCode fromCode(int code) {
+        for (ResultCode rc : values()) {
+            if (rc.code == code) {
+                return rc;
+            }
+        }
+        return SYSTEM_ERROR;
+    }
+}

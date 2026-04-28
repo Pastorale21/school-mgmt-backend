@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.TeacherMapper">
+
+    <resultMap id="TeacherResultMap" type="com.school.mgmt.entity.Teacher">
+        <id     property="teacherId"  column="teacher_id"/>
+        <result property="userId"     column="user_id"/>
+        <result property="deptId"     column="dept_id"/>
+        <result property="name"       column="name"/>
+        <result property="title"      column="title"/>
+    </resultMap>
+
+    <select id="findByUserId" parameterType="int" resultMap="TeacherResultMap">
+        SELECT teacher_id, user_id, dept_id, name, title
+        FROM teacher
+        WHERE user_id = #{userId}
+        LIMIT 1
+    </select>
+</mapper>
