@@ -37,3 +37,7 @@ logging:
   level:
     root: INFO
     com.school.mgmt: DEBUG          # 我们自己代码用 DEBUG 级别,看得清楚
+
+school:
+  enroll:
+    max-credits-per-semester: 30

@@ -2,15 +2,20 @@ package com.school.mgmt.controller;
 
 import com.school.mgmt.common.Result;
 import com.school.mgmt.dto.common.PageResponse;
+import com.school.mgmt.dto.request.EnrollmentRequest;
 import com.school.mgmt.dto.response.AvailableCourseResponse;
+import com.school.mgmt.dto.response.EnrollmentResponse;
 import com.school.mgmt.dto.response.MyGradesResponse;
 import com.school.mgmt.dto.response.ScheduleEntry;
 import com.school.mgmt.dto.response.StudentProfileResponse;
 import com.school.mgmt.service.StudentService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -53,6 +58,18 @@ public class StudentController {
             @PathVariable("offering_id") Integer offeringId
     ) {
         return Result.ok(studentService.getCourseDetail(offeringId));
+    }
+
+    /**
+     * stu-4 选课。
+     * 详见 StudentServiceImpl.enrollCourse 的业务校验顺序。
+     */
+    @PostMapping("/enrollments")
+    public Result<EnrollmentResponse> enroll(@RequestBody @Valid EnrollmentRequest request) {
+        Integer enrollmentId = studentService.enrollCourse(request.getOfferingId());
+        EnrollmentResponse resp = new EnrollmentResponse();
+        resp.setEnrollmentId(enrollmentId);
+        return Result.ok(resp);
     }
 
     @DeleteMapping("/enrollments/{enrollment_id}")

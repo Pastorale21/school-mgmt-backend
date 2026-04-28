@@ -18,6 +18,11 @@ public enum ResultCode {
     OLD_PASSWORD_WRONG(1006, "原密码错误"),
     NEW_PASSWORD_INVALID(1007, "新密码格式不合法"),
 
+    ENROLL_NOT_ENROLL_PHASE(4001, "当前不在选课阶段"),
+    ENROLL_DUPLICATE(4002, "已选过该课程"),
+    ENROLL_FULL(4003, "课程容量已满"),
+    ENROLL_TIME_CONFLICT(4004, "与已选课程时间冲突"),
+    ENROLL_OVER_CREDITS(4005, "超过本学期选课学分上限"),
     ENROLL_NOT_DROP_PHASE(4006, "当前不在退课阶段"),
     ENROLL_NOT_OWNER(4007, "选课记录不属于当前用户"),
     ENROLL_CANNOT_DROP(4008, "该课程不可退"),

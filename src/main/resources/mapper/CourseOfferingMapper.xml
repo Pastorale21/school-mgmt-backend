@@ -75,4 +75,17 @@
         SET current_count = current_count - 1
         WHERE offering_id = #{offeringId} AND current_count > 0
     </update>
+
+    <!--
+        stu-4 选课原子 +1。
+        利用 UPDATE 自身的原子性 + InnoDB 行锁,把"判断容量"和"+1"合并为一步。
+        条件 current_count < capacity 不满足时影响行数 = 0,Service 层据此判定 4003 容量已满。
+        与 decreaseCount(current_count > 0) 语义对称。
+    -->
+    <update id="increaseCountIfAvailable">
+        UPDATE course_offering
+        SET current_count = current_count + 1
+        WHERE offering_id = #{offeringId}
+          AND current_count &lt; capacity
+    </update>
 </mapper>

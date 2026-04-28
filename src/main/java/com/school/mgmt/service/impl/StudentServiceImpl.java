@@ -34,6 +34,8 @@ import com.school.mgmt.mapper.TeacherMapper;
 import com.school.mgmt.service.StudentService;
 import com.school.mgmt.util.ScheduleConflictChecker;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -73,6 +75,13 @@ public class StudentServiceImpl implements StudentService {
     @Autowired private CourseScheduleMapper scheduleMapper;
     @Autowired private EnrollmentMapper enrollmentMapper;
     @Autowired private GradeMapper gradeMapper;
+
+    /**
+     * 本学期选课学分上限。从 application.yml 注入,默认 30。
+     * Spring 的 ConversionService 自动把 String → BigDecimal。
+     */
+    @Value("${school.enroll.max-credits-per-semester:30}")
+    private BigDecimal maxCreditsPerSemester;
 
     // ---------- stu-1 ----------
 
@@ -199,6 +208,99 @@ public class StudentServiceImpl implements StudentService {
         resp.setIsEnrolled(enrolled);
         // hasConflict 不在详情里计算,留 null,Jackson NON_NULL 会剔除
         return resp;
+    }
+
+    // ---------- stu-4 ----------
+
+    /**
+     * 选课。
+     *
+     * 业务校验顺序(对应接口文档 4001~4005):
+     *   1. 学期处于 'enrolling' 阶段           → 否则 4001
+     *   2. offering 存在                        → 否则 9002
+     *   3. 学生未选过此 offering(任何 status)→ 否则 4002
+     *   4. 时间不与已选课冲突                   → 否则 4004
+     *   5. 选完后总学分不超本学期上限           → 否则 4005
+     *   6. INSERT enrollment + 原子 +1 容量    → 失败 4003
+     *
+     * 并发策略:第 6 步用 SQL 条件 UPDATE 原子更新,容量满时影响行数 = 0 触发回滚。
+     * 兜底:enrollment 表 UK(student_id, offering_id) 捕获 DuplicateKeyException 转 4002。
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Integer enrollCourse(Integer offeringId) {
+        UserContext.requireRole(ROLE);
+        if (offeringId == null) {
+            throw new BusinessException(ResultCode.PARAM_INVALID);
+        }
+        String studentId = currentStudent().getStudentId();
+
+        // 步骤 2:offering 存在
+        CourseOffering offering = offeringMapper.findById(offeringId);
+        if (offering == null) {
+            throw new BusinessException(ResultCode.RESOURCE_NOT_FOUND);
+        }
+
+        // 步骤 1:学期阶段
+        Semester semester = semesterMapper.findById(offering.getSemesterId());
+        if (semester == null) {
+            throw new BusinessException(ResultCode.SYSTEM_ERROR);
+        }
+        if (!"enrolling".equals(semester.getPhase())) {
+            throw new BusinessException(ResultCode.ENROLL_NOT_ENROLL_PHASE);
+        }
+
+        // 步骤 3:已选过(任何 status 都拒绝,UK 不区分 dropped)
+        Enrollment existing = enrollmentMapper.findByStudentAndOffering(studentId, offeringId);
+        if (existing != null) {
+            throw new BusinessException(ResultCode.ENROLL_DUPLICATE);
+        }
+
+        // 步骤 4:时间冲突
+        List<CourseSchedule> candidate = scheduleMapper.findByOfferingId(offeringId);
+        List<CourseSchedule> mine = scheduleMapper.findByStudentAndSemester(studentId, offering.getSemesterId());
+        if (ScheduleConflictChecker.anyConflict(candidate, mine)) {
+            throw new BusinessException(ResultCode.ENROLL_TIME_CONFLICT);
+        }
+
+        // 步骤 5:学分上限
+        Course course = courseMapper.findById(offering.getCourseId());
+        if (course == null || course.getCredits() == null) {
+            throw new BusinessException(ResultCode.SYSTEM_ERROR);
+        }
+        BigDecimal currentSum = enrollmentMapper.sumCreditsByStudentSemester(studentId, offering.getSemesterId());
+        if (currentSum == null) {
+            currentSum = BigDecimal.ZERO;
+        }
+        if (currentSum.add(course.getCredits()).compareTo(maxCreditsPerSemester) > 0) {
+            throw new BusinessException(ResultCode.ENROLL_OVER_CREDITS);
+        }
+
+        // 重修判定:历史上完成过同 course_id 的课程
+        int completedCount = enrollmentMapper.countCompletedByStudentCourse(studentId, offering.getCourseId());
+        boolean isRetake = completedCount > 0;
+
+        // 步骤 6a:写 enrollment(UK 兜底防同人并发)
+        Enrollment enrollment = new Enrollment();
+        enrollment.setStudentId(studentId);
+        enrollment.setOfferingId(offeringId);
+        enrollment.setIsRetake(isRetake ? 1 : 0);
+        enrollment.setStatus("selected");
+        try {
+            enrollmentMapper.insert(enrollment);
+        } catch (DuplicateKeyException e) {
+            // 极端并发:步骤 3 检查到此 INSERT 之间另一请求抢先写入
+            throw new BusinessException(ResultCode.ENROLL_DUPLICATE);
+        }
+
+        // 步骤 6b:原子 +1。这一步是真并发关键。
+        int updated = offeringMapper.increaseCountIfAvailable(offeringId);
+        if (updated != 1) {
+            // 容量已满 → 抛业务异常,事务回滚,enrollment INSERT 自动撤销
+            throw new BusinessException(ResultCode.ENROLL_FULL);
+        }
+
+        return enrollment.getEnrollmentId();
     }
 
     // ---------- stu-5 ----------

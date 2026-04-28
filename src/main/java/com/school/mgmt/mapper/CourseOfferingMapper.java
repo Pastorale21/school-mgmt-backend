@@ -33,4 +33,11 @@ public interface CourseOfferingMapper {
     );
 
     int decreaseCount(@Param("offeringId") Integer offeringId);
+
+    /**
+     * 容量未满则 +1(原子操作,SQL 层 CAS)。
+     * 返回 1 = 成功;返回 0 = offering 不存在 或 current_count >= capacity。
+     * 这是 stu-4 选课防超卖的核心。
+     */
+    int increaseCountIfAvailable(@Param("offeringId") Integer offeringId);
 }

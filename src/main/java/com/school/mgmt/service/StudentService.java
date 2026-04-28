@@ -17,6 +17,12 @@ public interface StudentService {
 
     AvailableCourseResponse getCourseDetail(Integer offeringId);
 
+    /**
+     * stu-4 选课。完整 7 步业务校验见实现类。
+     * @return 新建的 enrollment_id
+     */
+    Integer enrollCourse(Integer offeringId);
+
     void dropEnrollment(Integer enrollmentId);
 
     List<ScheduleEntry> getMySchedule(Integer semesterId);

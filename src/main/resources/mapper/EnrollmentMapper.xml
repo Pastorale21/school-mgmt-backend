@@ -58,4 +58,44 @@
         WHERE enrollment_id = #{enrollmentId}
           AND student_id = #{studentId}
     </update>
+
+    <!--
+        stu-4 选课:插入新记录。
+        useGeneratedKeys + keyProperty 让 MyBatis 把自增 enrollment_id 回填到 entity。
+        enroll_time 用 SQL 端 NOW() 而非 Java 端 new Date(),保证 DB 时区一致。
+    -->
+    <insert id="insert" parameterType="com.school.mgmt.entity.Enrollment"
+            useGeneratedKeys="true" keyProperty="enrollmentId">
+        INSERT INTO enrollment (student_id, offering_id, enroll_time, is_retake, status)
+        VALUES (#{studentId}, #{offeringId}, NOW(), #{isRetake}, #{status})
+    </insert>
+
+    <!--
+        stu-4 校验学分上限。
+        三表 JOIN:enrollment → course_offering → course 取 credits 求和。
+        COALESCE 兜底:学生本学期一门课也没选时返回 0 而非 NULL。
+    -->
+    <select id="sumCreditsByStudentSemester" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(c.credits), 0)
+        FROM enrollment e
+        JOIN course_offering o ON e.offering_id = o.offering_id
+        JOIN course c ON o.course_id = c.course_id
+        WHERE e.student_id = #{studentId}
+          AND o.semester_id = #{semesterId}
+          AND e.status = 'selected'
+    </select>
+
+    <!--
+        stu-4 重修判定。
+        通过 enrollment join offering 反查 course_id,统计 status='completed' 的记录数。
+        返回 > 0 即视为重修。
+    -->
+    <select id="countCompletedByStudentCourse" resultType="int">
+        SELECT COUNT(*)
+        FROM enrollment e
+        JOIN course_offering o ON e.offering_id = o.offering_id
+        WHERE e.student_id = #{studentId}
+          AND o.course_id = #{courseId}
+          AND e.status = 'completed'
+    </select>
 </mapper>
