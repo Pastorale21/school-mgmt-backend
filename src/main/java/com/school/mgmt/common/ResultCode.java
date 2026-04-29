@@ -55,6 +55,9 @@ public enum ResultCode {
     GRADE_ALREADY_SUBMITTED(5003, "成绩已提交,不可修改"),
     GRADE_INCOMPLETE(5004, "存在未录入成绩的学生"),
     GRADE_ALREADY_SUBMITTED_BATCH(5005, "已提交,不可重复操作"),
+    GRADE_NOT_SUBMITTED(5006, "该课程成绩未提交,不可审核"),
+    GRADE_ALREADY_AUDITED(5007, "该课程成绩已审核"),
+    GRADE_NOTHING_TO_REJECT(5008, "该课程没有可打回的成绩"),
 
     PARAM_INVALID(9001, "参数错误"),
     RESOURCE_NOT_FOUND(9002, "资源不存在"),

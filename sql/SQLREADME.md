@@ -7,6 +7,12 @@
 | `01_schema.sql` | 建表(12 张表 + 索引 + 外键 + CHECK) | ✅ 必需 |
 | `02_init_data.sql` | 初始数据:GPA 规则、admin 账号、当前学期 | ✅ 必需 |
 | `03_test_data.sql` | 测试数据:院系/专业/师生/课程 | ⏰ 开发期用,正式环境别跑 |
+| `04_triggers_and_procs.sql` | **作业 §8 兑现**:存储过程 `recalc_student_gpa(student_id)` + 触发器 `trg_grade_audit_recalc`(grade 跨入 audited 时自动重算 student.gpa) | ✅ 必需 |
+
+> **04 的部署前置**:school_app 需要能创建触发器/函数。若 binlog 开着且账号无 SUPER 权限,
+> 需由 root 执行一次 `SET GLOBAL log_bin_trust_function_creators = 1;` 并把这行加到
+> `/etc/mysql/mysql.conf.d/mysqld.cnf` 的 `[mysqld]` 段持久化。
+> 装载完成后,`information_schema.routines / triggers` 里都能看到 DEFINER=`school_app@%`。
 
 ## 执行顺序
 

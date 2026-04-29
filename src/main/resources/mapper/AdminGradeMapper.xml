@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.AdminGradeMapper">
+
+    <resultMap id="PendingVOMap" type="com.school.mgmt.dto.admin.AdminGradePendingVO">
+        <id     property="offeringId"     column="offering_id"/>
+        <result property="courseId"       column="course_id"/>
+        <result property="courseName"     column="course_name"/>
+        <result property="credits"        column="credits"/>
+        <result property="teacherId"      column="teacher_id"/>
+        <result property="teacherName"    column="teacher_name"/>
+        <result property="semesterId"     column="semester_id"/>
+        <result property="semesterName"   column="semester_name"/>
+        <result property="studentCount"   column="student_count"/>
+        <result property="gradedCount"    column="graded_count"/>
+        <result property="submittedCount" column="submitted_count"/>
+    </resultMap>
+
+    <resultMap id="OfferingMetaMap"
+               type="com.school.mgmt.dto.admin.AdminGradeDetailVO$OfferingMeta">
+        <id     property="offeringId"   column="offering_id"/>
+        <result property="courseId"     column="course_id"/>
+        <result property="courseName"   column="course_name"/>
+        <result property="teacherId"    column="teacher_id"/>
+        <result property="teacherName"  column="teacher_name"/>
+        <result property="semesterId"   column="semester_id"/>
+        <result property="semesterName" column="semester_name"/>
+        <result property="classSection" column="class_section"/>
+    </resultMap>
+
+    <resultMap id="GradeRowMap" type="com.school.mgmt.dto.admin.AdminGradeRowVO">
+        <id     property="enrollmentId" column="enrollment_id"/>
+        <result property="studentId"    column="student_id"/>
+        <result property="studentName"  column="student_name"/>
+        <result property="regularScore" column="regular_score"/>
+        <result property="examScore"    column="exam_score"/>
+        <result property="totalScore"   column="total_score"/>
+        <result property="gpa"          column="gpa"/>
+        <result property="status"       column="status"/>
+        <result property="isRetake"     column="is_retake"/>
+    </resultMap>
+
+    <!--
+        G1 列表过滤:WHERE submitted_count > 0 用 HAVING 在投影后过滤(子查询不能直接用)。
+        count / list 共用同一过滤逻辑,total 才准。
+    -->
+    <sql id="pendingFilters">
+        FROM course_offering co
+        JOIN course   c ON c.course_id   = co.course_id
+        JOIN teacher  t ON t.teacher_id  = co.teacher_id
+        JOIN semester s ON s.semester_id = co.semester_id
+        WHERE 1=1
+        <if test="semesterId != null">
+          AND co.semester_id = #{semesterId}
+        </if>
+    </sql>
+
+    <select id="countPending" resultType="long">
+        SELECT COUNT(*) FROM (
+            SELECT co.offering_id,
+                   (SELECT COUNT(*) FROM grade g
+                    JOIN enrollment e ON g.enrollment_id = e.enrollment_id
+                    WHERE e.offering_id = co.offering_id
+                      AND g.status = 'submitted') AS submitted_count
+            <include refid="pendingFilters"/>
+            HAVING submitted_count > 0
+        ) sub
+    </select>
+
+    <select id="listPending" resultMap="PendingVOMap">
+        SELECT
+            co.offering_id, co.course_id, c.course_name, c.credits,
+            co.teacher_id, t.name AS teacher_name,
+            co.semester_id, s.semester_name,
+            (SELECT COUNT(*) FROM enrollment e
+             WHERE e.offering_id = co.offering_id
+               AND e.status      = 'selected') AS student_count,
+            (SELECT COUNT(*) FROM grade g
+             JOIN enrollment e ON g.enrollment_id = e.enrollment_id
+             WHERE e.offering_id = co.offering_id) AS graded_count,
+            (SELECT COUNT(*) FROM grade g
+             JOIN enrollment e ON g.enrollment_id = e.enrollment_id
+             WHERE e.offering_id = co.offering_id
+               AND g.status      = 'submitted') AS submitted_count
+        <include refid="pendingFilters"/>
+        HAVING submitted_count > 0
+        ORDER BY co.offering_id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="findOfferingMeta" resultMap="OfferingMetaMap">
+        SELECT
+            co.offering_id, co.course_id, c.course_name,
+            co.teacher_id, t.name AS teacher_name,
+            co.semester_id, s.semester_name,
+            co.class_section
+        FROM course_offering co
+        JOIN course   c ON c.course_id   = co.course_id
+        JOIN teacher  t ON t.teacher_id  = co.teacher_id
+        JOIN semester s ON s.semester_id = co.semester_id
+        WHERE co.offering_id = #{offeringId}
+    </select>
+
+    <select id="listGradesByOffering" resultMap="GradeRowMap">
+        SELECT
+            e.enrollment_id, e.student_id, st.name AS student_name,
+            g.regular_score, g.exam_score, g.total_score, g.gpa, g.status,
+            e.is_retake
+        FROM enrollment e
+        JOIN student   st ON st.student_id = e.student_id
+        LEFT JOIN grade g  ON g.enrollment_id = e.enrollment_id
+        WHERE e.offering_id = #{offeringId}
+        ORDER BY e.student_id ASC
+    </select>
+
+    <select id="countNotSubmitted" resultType="int">
+        SELECT COUNT(*)
+        FROM enrollment e
+        LEFT JOIN grade g ON g.enrollment_id = e.enrollment_id
+        WHERE e.offering_id = #{offeringId}
+          AND e.status      = 'selected'
+          AND (g.grade_id IS NULL OR g.status != 'submitted')
+    </select>
+
+    <select id="countAudited" resultType="int">
+        SELECT COUNT(*)
+        FROM grade g
+        JOIN enrollment e ON e.enrollment_id = g.enrollment_id
+        WHERE e.offering_id = #{offeringId}
+          AND g.status      = 'audited'
+    </select>
+
+    <update id="batchAudit">
+        UPDATE grade g
+        JOIN enrollment e ON e.enrollment_id = g.enrollment_id
+        SET g.status      = 'audited',
+            g.audited_by  = #{auditedBy},
+            g.updated_at  = NOW()
+        WHERE e.offering_id = #{offeringId}
+          AND g.status      = 'submitted'
+    </update>
+
+    <update id="batchCompleteEnrollments">
+        UPDATE enrollment
+        SET status = 'completed'
+        WHERE offering_id = #{offeringId}
+          AND status      = 'selected'
+    </update>
+
+    <select id="distinctStudentIdsByOffering" resultType="string">
+        SELECT DISTINCT student_id
+        FROM enrollment
+        WHERE offering_id = #{offeringId}
+    </select>
+
+    <update id="batchReject">
+        UPDATE grade g
+        JOIN enrollment e ON e.enrollment_id = g.enrollment_id
+        SET g.status     = 'draft',
+            g.updated_at = NOW()
+        WHERE e.offering_id = #{offeringId}
+          AND g.status      = 'submitted'
+    </update>
+
+    <select id="countOffering" resultType="int">
+        SELECT COUNT(*) FROM course_offering WHERE offering_id = #{offeringId}
+    </select>
+
+    <!--
+        4b-3-① 双重防御主路径:Service 层显式 CALL recalc_student_gpa。
+        statementType=CALLABLE,JDBC 走 {call ...} 协议(MyBatis 自动生成 CallableStatement)。
+        与触发器 trg_grade_audit_recalc 重复执行是幂等的(两次都算出同值)。
+
+        用 <update> 而非 <select>:存储过程没有 OUT 参数 / 返回结果集,只 UPDATE student;
+        <update> 不要求 resultType,接口返回 void / int 都可。
+    -->
+    <update id="callRecalcStudentGpa" statementType="CALLABLE">
+        { CALL recalc_student_gpa(#{studentId, mode=IN, jdbcType=VARCHAR}) }
+    </update>
+</mapper>
