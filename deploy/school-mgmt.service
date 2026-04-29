@@ -1,0 +1,35 @@
+[Unit]
+Description=School Management Backend (Spring Boot)
+After=network.target mysql.service redis-server.service
+Wants=mysql.service redis-server.service
+
+[Service]
+Type=simple
+User=school
+Group=school
+EnvironmentFile=/etc/school-mgmt/school-mgmt.env
+WorkingDirectory=/opt/school-mgmt
+ExecStart=/usr/bin/java \
+  -Xms256m -Xmx512m \
+  -Dfile.encoding=UTF-8 \
+  -Duser.timezone=Asia/Shanghai \
+  -jar /opt/school-mgmt/school-mgmt.jar \
+  --spring.profiles.active=prod
+# Restart=always:任意原因退出都拉起(包括 systemctl kill 的默认 SIGTERM、OOM、JVM 崩溃)。
+# user-initiated `systemctl stop` 不会被自动拉起,这是 systemd 的特殊语义。
+Restart=always
+RestartSec=5
+SuccessExitStatus=143
+
+# 日志双通道:STDOUT 进 journalctl,文件由 logback 自己写到 /var/log/school-mgmt/
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=school-mgmt
+
+# 简单的资源/安全加固
+LimitNOFILE=65535
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
