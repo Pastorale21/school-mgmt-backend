@@ -59,6 +59,10 @@ public enum ResultCode {
     GRADE_ALREADY_AUDITED(5007, "该课程成绩已审核"),
     GRADE_NOTHING_TO_REJECT(5008, "该课程没有可打回的成绩"),
 
+    GPA_RULE_RANGE_GAP(6001, "GPA 规则区间存在缝隙,合并后未覆盖 [0, 100]"),
+    GPA_RULE_RANGE_OVERLAP(6002, "GPA 规则区间存在重叠"),
+    GPA_RULE_RANGE_INVALID(6003, "min_score 必须严格小于 max_score"),
+
     PARAM_INVALID(9001, "参数错误"),
     RESOURCE_NOT_FOUND(9002, "资源不存在"),
     OPERATION_CONFLICT(9003, "操作冲突"),

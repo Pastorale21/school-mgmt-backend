@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.AdminGpaRuleMapper">
+
+    <resultMap id="GpaRuleMap" type="com.school.mgmt.entity.GpaRule">
+        <id     property="ruleId"   column="rule_id"/>
+        <result property="minScore" column="min_score"/>
+        <result property="maxScore" column="max_score"/>
+        <result property="gpa"      column="gpa"/>
+    </resultMap>
+
+    <sql id="cols">rule_id, min_score, max_score, gpa</sql>
+
+    <select id="findAllSortedAsc" resultMap="GpaRuleMap">
+        SELECT <include refid="cols"/>
+        FROM gpa_rule
+        ORDER BY min_score ASC
+    </select>
+
+    <select id="findById" resultMap="GpaRuleMap">
+        SELECT <include refid="cols"/>
+        FROM gpa_rule
+        WHERE rule_id = #{ruleId}
+    </select>
+
+    <select id="selectAll" resultMap="GpaRuleMap">
+        SELECT <include refid="cols"/>
+        FROM gpa_rule
+    </select>
+
+    <select id="countById" resultType="int">
+        SELECT COUNT(*) FROM gpa_rule WHERE rule_id = #{ruleId}
+    </select>
+
+    <insert id="insert" parameterType="com.school.mgmt.entity.GpaRule"
+            useGeneratedKeys="true" keyProperty="ruleId">
+        INSERT INTO gpa_rule (min_score, max_score, gpa)
+        VALUES (#{minScore}, #{maxScore}, #{gpa})
+    </insert>
+
+    <update id="update" parameterType="com.school.mgmt.entity.GpaRule">
+        UPDATE gpa_rule
+        SET min_score = #{minScore},
+            max_score = #{maxScore},
+            gpa       = #{gpa}
+        WHERE rule_id = #{ruleId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM gpa_rule WHERE rule_id = #{ruleId}
+    </delete>
+</mapper>
