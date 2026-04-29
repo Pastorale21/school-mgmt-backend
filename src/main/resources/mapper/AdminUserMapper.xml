@@ -207,4 +207,74 @@
     <update id="updatePasswordHash">
         UPDATE `user` SET password_hash = #{passwordHash} WHERE user_id = #{userId}
     </update>
+
+    <!--
+        adm-U7 批量导入用。
+        Service 必须保证传入的集合非空,否则 IN () 触发 SQL 语法错误。
+    -->
+    <select id="selectExistingUsernames" resultType="string">
+        SELECT username FROM `user` WHERE username IN
+        <foreach collection="usernames" item="u" open="(" separator="," close=")">
+            #{u}
+        </foreach>
+    </select>
+
+    <select id="selectExistingStudentIds" resultType="string">
+        SELECT student_id FROM student WHERE student_id IN
+        <foreach collection="studentIds" item="s" open="(" separator="," close=")">
+            #{s}
+        </foreach>
+    </select>
+
+    <select id="selectExistingTeacherIds" resultType="string">
+        SELECT teacher_id FROM teacher WHERE teacher_id IN
+        <foreach collection="teacherIds" item="t" open="(" separator="," close=")">
+            #{t}
+        </foreach>
+    </select>
+
+    <select id="selectExistingMajorIds" resultType="int">
+        SELECT major_id FROM major WHERE major_id IN
+        <foreach collection="majorIds" item="m" open="(" separator="," close=")">
+            #{m}
+        </foreach>
+    </select>
+
+    <select id="selectExistingDeptIds" resultType="int">
+        SELECT dept_id FROM department WHERE dept_id IN
+        <foreach collection="deptIds" item="d" open="(" separator="," close=")">
+            #{d}
+        </foreach>
+    </select>
+
+    <!--
+        batch INSERT user。useGeneratedKeys + keyProperty 让 MyBatis 把自增 user_id
+        逐个回填到 list 中每个 User 对象。
+        关键:连接串必须不带 rewriteBatchedStatements=true(默认就是 false)。
+    -->
+    <insert id="batchInsertUser" useGeneratedKeys="true" keyProperty="userId">
+        INSERT INTO `user` (username, password_hash, role, email, phone, status)
+        VALUES
+        <foreach collection="list" item="u" separator=",">
+            (#{u.username}, #{u.passwordHash}, #{u.role}, #{u.email}, #{u.phone}, #{u.status})
+        </foreach>
+    </insert>
+
+    <insert id="batchInsertStudent">
+        INSERT INTO student (student_id, user_id, major_id, name, gender, enroll_year,
+                             class_name, total_credits, gpa)
+        VALUES
+        <foreach collection="list" item="s" separator=",">
+            (#{s.studentId}, #{s.userId}, #{s.majorId}, #{s.name}, #{s.gender},
+             #{s.enrollYear}, #{s.className}, #{s.totalCredits}, #{s.gpa})
+        </foreach>
+    </insert>
+
+    <insert id="batchInsertTeacher">
+        INSERT INTO teacher (teacher_id, user_id, dept_id, name, title)
+        VALUES
+        <foreach collection="list" item="t" separator=",">
+            (#{t.teacherId}, #{t.userId}, #{t.deptId}, #{t.name}, #{t.title})
+        </foreach>
+    </insert>
 </mapper>

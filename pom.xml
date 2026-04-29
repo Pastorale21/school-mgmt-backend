@@ -83,6 +83,13 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Excel 解析(adm-U7 批量导入)。EasyExcel 流式读取,内存友好。 -->
+        <dependency>
+            <groupId>com.alibaba</groupId>
+            <artifactId>easyexcel</artifactId>
+            <version>3.3.4</version>
+        </dependency>
+
         <!-- 开发期热重载 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

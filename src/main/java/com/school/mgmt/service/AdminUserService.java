@@ -1,10 +1,12 @@
 package com.school.mgmt.service;
 
+import com.school.mgmt.dto.admin.ImportResultVO;
 import com.school.mgmt.dto.admin.UserCreateDTO;
 import com.school.mgmt.dto.admin.UserDetailVO;
 import com.school.mgmt.dto.admin.UserListVO;
 import com.school.mgmt.dto.admin.UserUpdateDTO;
 import com.school.mgmt.dto.common.PageResponse;
+import org.springframework.web.multipart.MultipartFile;
 
 public interface AdminUserService {
 
@@ -39,4 +41,16 @@ public interface AdminUserService {
      * @return Reset@123
      */
     String resetPassword(Integer userId);
+
+    /**
+     * adm-U7 批量导入用户(student 或 teacher)。
+     *
+     * 决策 Y3 全或全无:
+     *   - 应用层先校验全部行(字段格式、Excel 内重复、与 DB 冲突、FK 存在性)
+     *   - 任一行有错 → 整批不写 DB,返回 successCount=0 + fails 明细
+     *   - 全部通过 → @Transactional 内 batch INSERT,返回 successCount=N
+     *
+     * 整文件级错误(role 非法、Excel 解析失败、内容空、表头缺字段)抛 BusinessException(9001)。
+     */
+    ImportResultVO importUsers(String role, MultipartFile file);
 }

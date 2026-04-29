@@ -2,6 +2,7 @@ package com.school.mgmt.controller;
 
 import com.school.mgmt.common.Result;
 import com.school.mgmt.common.annotation.RequiresRole;
+import com.school.mgmt.dto.admin.ImportResultVO;
 import com.school.mgmt.dto.admin.UserCreateDTO;
 import com.school.mgmt.dto.admin.UserDetailVO;
 import com.school.mgmt.dto.admin.UserListVO;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -82,5 +84,19 @@ public class AdminUserController {
         Map<String, String> data = new HashMap<>();
         data.put("new_password", newPassword);
         return Result.ok(data);
+    }
+
+    /**
+     * adm-U7:Excel 批量导入。multipart/form-data。
+     * role 决定 Excel 字段集(student / teacher);本批不支持 admin 批量。
+     *
+     * 行级错误整批 reject(决策 Y3 全或全无),返回 fails 明细;整文件错抛 9001。
+     */
+    @PostMapping("/import")
+    public Result<ImportResultVO> importUsers(
+            @RequestParam(value = "role", required = false) String role,
+            @RequestParam(value = "file", required = false) MultipartFile file
+    ) {
+        return Result.ok(service.importUsers(role, file));
     }
 }

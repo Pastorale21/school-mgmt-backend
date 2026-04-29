@@ -8,6 +8,7 @@ import com.school.mgmt.entity.Teacher;
 import com.school.mgmt.entity.User;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -78,4 +79,30 @@ public interface AdminUserMapper {
 
     int updatePasswordHash(@Param("userId") Integer userId,
                            @Param("passwordHash") String passwordHash);
+
+    // ===== adm-U7 批量导入用 =====
+
+    /** 批量查已存在的 username,Service 用 Set 比对。集合空则不要调(SQL IN () 报错)。 */
+    List<String> selectExistingUsernames(@Param("usernames") Collection<String> usernames);
+
+    List<String> selectExistingStudentIds(@Param("studentIds") Collection<String> studentIds);
+
+    List<String> selectExistingTeacherIds(@Param("teacherIds") Collection<String> teacherIds);
+
+    List<Integer> selectExistingMajorIds(@Param("majorIds") Collection<Integer> majorIds);
+
+    List<Integer> selectExistingDeptIds(@Param("deptIds") Collection<Integer> deptIds);
+
+    /**
+     * batch INSERT user。useGeneratedKeys 把自增 user_id 回填到每个 list item。
+     *
+     * 重要:JDBC URL 必须 NOT 带 rewriteBatchedStatements=true。
+     * 该选项会把多条 INSERT 合成单条,MySQL 只回第一条 generated id,后续 item 拿到的是 null。
+     */
+    int batchInsertUser(@Param("list") List<User> users);
+
+    int batchInsertStudent(@Param("list") List<Student> students);
+
+    int batchInsertTeacher(@Param("list") List<Teacher> teachers);
 }
+

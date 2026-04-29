@@ -9,6 +9,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /**
  * 全局异常处理。Controller 不写 try/catch,异常向上抛,这里统一转 Result.fail。
@@ -64,6 +65,13 @@ public class GlobalExceptionHandler {
     public Result<Void> handleDeadlock(PessimisticLockingFailureException e) {
         log.warn("并发锁竞争失败,降级为容量已满: {}", e.getMessage());
         return Result.fail(ResultCode.ENROLL_FULL);
+    }
+
+    /** multipart 上传超出 application.yml 的 max-file-size / max-request-size 限制 */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public Result<Void> handleUploadSize(MaxUploadSizeExceededException e) {
+        log.info("上传文件超限: {}", e.getMessage());
+        return Result.fail(ResultCode.PARAM_INVALID, "文件超出大小限制(5MB)");
     }
 
     /** 兜底:未预期的异常打 ERROR 日志,返回 9999 */
