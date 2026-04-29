@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.AdminScheduleMapper">
+
+    <resultMap id="AdminScheduleVOMap" type="com.school.mgmt.dto.admin.AdminScheduleVO">
+        <id     property="scheduleId"   column="schedule_id"/>
+        <result property="offeringId"   column="offering_id"/>
+        <result property="dayOfWeek"    column="day_of_week"/>
+        <result property="startSection" column="start_section"/>
+        <result property="endSection"   column="end_section"/>
+        <result property="startWeek"    column="start_week"/>
+        <result property="endWeek"      column="end_week"/>
+        <result property="classroom"    column="classroom"/>
+    </resultMap>
+
+    <resultMap id="CourseScheduleMap" type="com.school.mgmt.entity.CourseSchedule">
+        <id     property="scheduleId"   column="schedule_id"/>
+        <result property="offeringId"   column="offering_id"/>
+        <result property="dayOfWeek"    column="day_of_week"/>
+        <result property="startSection" column="start_section"/>
+        <result property="endSection"   column="end_section"/>
+        <result property="startWeek"    column="start_week"/>
+        <result property="endWeek"      column="end_week"/>
+        <result property="classroom"    column="classroom"/>
+    </resultMap>
+
+    <sql id="scheduleColumns">
+        schedule_id, offering_id, day_of_week, start_section, end_section,
+        start_week, end_week, classroom
+    </sql>
+
+    <select id="findById" resultMap="CourseScheduleMap">
+        SELECT <include refid="scheduleColumns"/>
+        FROM course_schedule
+        WHERE schedule_id = #{scheduleId}
+    </select>
+
+    <select id="findByOfferingId" resultMap="AdminScheduleVOMap">
+        SELECT <include refid="scheduleColumns"/>
+        FROM course_schedule
+        WHERE offering_id = #{offeringId}
+        ORDER BY day_of_week, start_section
+    </select>
+
+    <select id="findByOfferingIds" resultMap="AdminScheduleVOMap">
+        SELECT <include refid="scheduleColumns"/>
+        FROM course_schedule
+        WHERE offering_id IN
+        <foreach collection="offeringIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ORDER BY offering_id, day_of_week, start_section
+    </select>
+
+    <!--
+        决策 B:三维区间相交(day == day && section 相交 && week 相交)。
+        excludeOfferingId / excludeScheduleId 任一非 null 即附加 != 排除条件。
+        LIMIT 1 —— 只关心存不存在,不关心几条。
+    -->
+    <select id="findTeacherConflict" resultType="java.lang.Integer">
+        SELECT cs.schedule_id
+        FROM course_schedule cs
+        JOIN course_offering co ON cs.offering_id = co.offering_id
+        WHERE co.semester_id = #{semesterId}
+          AND co.teacher_id  = #{teacherId}
+          <if test="excludeOfferingId != null">
+            AND co.offering_id != #{excludeOfferingId}
+          </if>
+          <if test="excludeScheduleId != null">
+            AND cs.schedule_id != #{excludeScheduleId}
+          </if>
+          AND cs.day_of_week    = #{dayOfWeek}
+          AND cs.start_week    &lt;= #{endWeek}
+          AND cs.end_week      &gt;= #{startWeek}
+          AND cs.start_section &lt;= #{endSection}
+          AND cs.end_section   &gt;= #{startSection}
+        LIMIT 1
+    </select>
+
+    <select id="findClassroomConflict" resultType="java.lang.Integer">
+        SELECT cs.schedule_id
+        FROM course_schedule cs
+        JOIN course_offering co ON cs.offering_id = co.offering_id
+        WHERE co.semester_id = #{semesterId}
+          AND cs.classroom = #{classroom}
+          <if test="excludeOfferingId != null">
+            AND co.offering_id != #{excludeOfferingId}
+          </if>
+          <if test="excludeScheduleId != null">
+            AND cs.schedule_id != #{excludeScheduleId}
+          </if>
+          AND cs.day_of_week    = #{dayOfWeek}
+          AND cs.start_week    &lt;= #{endWeek}
+          AND cs.end_week      &gt;= #{startWeek}
+          AND cs.start_section &lt;= #{endSection}
+          AND cs.end_section   &gt;= #{startSection}
+        LIMIT 1
+    </select>
+
+    <insert id="insert" parameterType="com.school.mgmt.entity.CourseSchedule"
+            useGeneratedKeys="true" keyProperty="scheduleId">
+        INSERT INTO course_schedule
+            (offering_id, day_of_week, start_section, end_section,
+             start_week, end_week, classroom)
+        VALUES (#{offeringId}, #{dayOfWeek}, #{startSection}, #{endSection},
+                #{startWeek}, #{endWeek}, #{classroom})
+    </insert>
+
+    <insert id="batchInsert" useGeneratedKeys="true" keyProperty="scheduleId">
+        INSERT INTO course_schedule
+            (offering_id, day_of_week, start_section, end_section,
+             start_week, end_week, classroom)
+        VALUES
+        <foreach collection="list" item="s" separator=",">
+            (#{s.offeringId}, #{s.dayOfWeek}, #{s.startSection}, #{s.endSection},
+             #{s.startWeek}, #{s.endWeek}, #{s.classroom})
+        </foreach>
+    </insert>
+
+    <update id="update" parameterType="com.school.mgmt.entity.CourseSchedule">
+        UPDATE course_schedule
+        SET day_of_week    = #{dayOfWeek},
+            start_section  = #{startSection},
+            end_section    = #{endSection},
+            start_week     = #{startWeek},
+            end_week       = #{endWeek},
+            classroom      = #{classroom}
+        WHERE schedule_id = #{scheduleId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM course_schedule WHERE schedule_id = #{scheduleId}
+    </delete>
+
+    <delete id="deleteByOfferingId">
+        DELETE FROM course_schedule WHERE offering_id = #{offeringId}
+    </delete>
+</mapper>

@@ -22,9 +22,18 @@ public enum ResultCode {
     REF_ID_EXISTS(2002, "学号或工号已存在"),
     CANNOT_DEACTIVATE_SELF(2003, "不能停用自己"),
 
+    OFFERING_EXISTS(3001, "开课已存在(同课程+学期+班次)"),
+    TEACHER_TIME_CONFLICT(3002, "教师时间冲突"),
+    CLASSROOM_TIME_CONFLICT(3003, "教室时间冲突"),
+
     COURSE_ID_EXISTS(3010, "课程编号已存在"),
     COURSE_WEIGHT_INVALID(3011, "平时分与考试分权重之和必须等于 1.0"),
     COURSE_REFERENCED(3012, "课程已被开课引用,不可删除"),
+
+    OFFERING_PHASE_FORBIDDEN(3040, "当前学期阶段不允许此操作"),
+    OFFERING_CAPACITY_BELOW_ENROLLED(3041, "容量不能小于已选人数"),
+    OFFERING_HAS_ENROLLMENTS(3042, "开课已被学生选课,不可删除"),
+    SCHEDULE_NOT_BELONG_TO_OFFERING(3043, "排课不属于该开课"),
 
     SEMESTER_NAME_EXISTS(3020, "学期名称已存在"),
     SEMESTER_DATE_INVALID(3021, "学期开始日期必须早于结束日期"),

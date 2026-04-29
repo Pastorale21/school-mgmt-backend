@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.AdminOfferingMapper">
+
+    <resultMap id="AdminOfferingVOMap" type="com.school.mgmt.dto.admin.AdminOfferingVO">
+        <id     property="offeringId"     column="offering_id"/>
+        <result property="courseId"       column="course_id"/>
+        <result property="courseName"     column="course_name"/>
+        <result property="credits"        column="credits"/>
+        <result property="courseType"     column="course_type"/>
+        <result property="teacherId"      column="teacher_id"/>
+        <result property="teacherName"    column="teacher_name"/>
+        <result property="semesterId"     column="semester_id"/>
+        <result property="semesterName"   column="semester_name"/>
+        <result property="semesterPhase"  column="semester_phase"/>
+        <result property="classSection"   column="class_section"/>
+        <result property="capacity"       column="capacity"/>
+        <result property="currentCount"   column="current_count"/>
+    </resultMap>
+
+    <resultMap id="CourseOfferingMap" type="com.school.mgmt.entity.CourseOffering">
+        <id     property="offeringId"   column="offering_id"/>
+        <result property="courseId"     column="course_id"/>
+        <result property="teacherId"    column="teacher_id"/>
+        <result property="semesterId"   column="semester_id"/>
+        <result property="classSection" column="class_section"/>
+        <result property="capacity"     column="capacity"/>
+        <result property="currentCount" column="current_count"/>
+    </resultMap>
+
+    <!--
+        过滤片段:list / count 共用,WHERE 严格一致(分页 total 才准)。
+        keyword 命中 course_name 或 teacher.name(都 LIKE)。
+    -->
+    <sql id="listFilters">
+        FROM course_offering co
+        JOIN course c   ON c.course_id  = co.course_id
+        JOIN teacher t  ON t.teacher_id = co.teacher_id
+        JOIN semester s ON s.semester_id = co.semester_id
+        WHERE 1=1
+        <if test="semesterId != null">
+          AND co.semester_id = #{semesterId}
+        </if>
+        <if test="courseId != null and courseId != ''">
+          AND co.course_id = #{courseId}
+        </if>
+        <if test="teacherId != null and teacherId != ''">
+          AND co.teacher_id = #{teacherId}
+        </if>
+        <if test="keyword != null and keyword != ''">
+          AND (
+            c.course_name LIKE CONCAT('%', #{keyword}, '%')
+            OR t.name     LIKE CONCAT('%', #{keyword}, '%')
+          )
+        </if>
+    </sql>
+
+    <select id="countList" resultType="long">
+        SELECT COUNT(*)
+        <include refid="listFilters"/>
+    </select>
+
+    <select id="findList" resultMap="AdminOfferingVOMap">
+        SELECT
+            co.offering_id, co.course_id, c.course_name, c.credits, c.course_type,
+            co.teacher_id, t.name AS teacher_name,
+            co.semester_id, s.semester_name, s.phase AS semester_phase,
+            co.class_section, co.capacity, co.current_count
+        <include refid="listFilters"/>
+        ORDER BY co.semester_id DESC, co.course_id ASC, co.class_section ASC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="findVOById" resultMap="AdminOfferingVOMap">
+        SELECT
+            co.offering_id, co.course_id, c.course_name, c.credits, c.course_type,
+            co.teacher_id, t.name AS teacher_name,
+            co.semester_id, s.semester_name, s.phase AS semester_phase,
+            co.class_section, co.capacity, co.current_count
+        FROM course_offering co
+        JOIN course c   ON c.course_id  = co.course_id
+        JOIN teacher t  ON t.teacher_id = co.teacher_id
+        JOIN semester s ON s.semester_id = co.semester_id
+        WHERE co.offering_id = #{offeringId}
+    </select>
+
+    <select id="findById" resultMap="CourseOfferingMap">
+        SELECT offering_id, course_id, teacher_id, semester_id,
+               class_section, capacity, current_count
+        FROM course_offering
+        WHERE offering_id = #{offeringId}
+    </select>
+
+    <select id="countByUk" resultType="long">
+        SELECT COUNT(*) FROM course_offering
+        WHERE course_id = #{courseId}
+          AND semester_id = #{semesterId}
+          AND class_section = #{classSection}
+    </select>
+
+    <select id="countByUkExcludingId" resultType="long">
+        SELECT COUNT(*) FROM course_offering
+        WHERE course_id = #{courseId}
+          AND semester_id = #{semesterId}
+          AND class_section = #{classSection}
+          AND offering_id != #{excludeOfferingId}
+    </select>
+
+    <select id="countActiveEnrollments" resultType="long">
+        SELECT COUNT(*) FROM enrollment
+        WHERE offering_id = #{offeringId}
+          AND status != 'dropped'
+    </select>
+
+    <select id="countCourse"   resultType="long">SELECT COUNT(*) FROM course WHERE course_id = #{courseId}</select>
+    <select id="countTeacher"  resultType="long">SELECT COUNT(*) FROM teacher WHERE teacher_id = #{teacherId}</select>
+    <select id="countSemester" resultType="long">SELECT COUNT(*) FROM semester WHERE semester_id = #{semesterId}</select>
+
+    <select id="findSemesterPhase" resultType="string">
+        SELECT phase FROM semester WHERE semester_id = #{semesterId}
+    </select>
+
+    <insert id="insert" parameterType="com.school.mgmt.entity.CourseOffering"
+            useGeneratedKeys="true" keyProperty="offeringId">
+        INSERT INTO course_offering
+            (course_id, teacher_id, semester_id, class_section, capacity, current_count)
+        VALUES (#{courseId}, #{teacherId}, #{semesterId},
+                #{classSection}, #{capacity}, #{currentCount})
+    </insert>
+
+    <update id="update" parameterType="com.school.mgmt.entity.CourseOffering">
+        UPDATE course_offering
+        SET teacher_id    = #{teacherId},
+            class_section = #{classSection},
+            capacity      = #{capacity}
+        WHERE offering_id = #{offeringId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM course_offering WHERE offering_id = #{offeringId}
+    </delete>
+</mapper>
