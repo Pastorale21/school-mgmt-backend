@@ -22,6 +22,16 @@ public enum ResultCode {
     REF_ID_EXISTS(2002, "学号或工号已存在"),
     CANNOT_DEACTIVATE_SELF(2003, "不能停用自己"),
 
+    COURSE_ID_EXISTS(3010, "课程编号已存在"),
+    COURSE_WEIGHT_INVALID(3011, "平时分与考试分权重之和必须等于 1.0"),
+    COURSE_REFERENCED(3012, "课程已被开课引用,不可删除"),
+
+    SEMESTER_NAME_EXISTS(3020, "学期名称已存在"),
+    SEMESTER_DATE_INVALID(3021, "学期开始日期必须早于结束日期"),
+    SEMESTER_FINISHED_CANNOT_CURRENT(3023, "已结束的学期不可设为当前学期"),
+
+    SEMESTER_PHASE_TRANSITION_INVALID(3030, "学期阶段迁移非法,如需强制可加 force=true"),
+
     ENROLL_NOT_ENROLL_PHASE(4001, "当前不在选课阶段"),
     ENROLL_DUPLICATE(4002, "已选过该课程"),
     ENROLL_FULL(4003, "课程容量已满"),

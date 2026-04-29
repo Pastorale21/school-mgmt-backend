@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.AdminSemesterMapper">
+
+    <resultMap id="AdminSemesterVOMap" type="com.school.mgmt.dto.admin.AdminSemesterVO">
+        <id     property="semesterId"    column="semester_id"/>
+        <result property="semesterName"  column="semester_name"/>
+        <result property="startDate"     column="start_date"/>
+        <result property="endDate"       column="end_date"/>
+        <result property="phase"         column="phase"/>
+        <result property="isCurrent"     column="is_current"/>
+        <result property="offeringCount" column="offering_count"/>
+    </resultMap>
+
+    <resultMap id="SemesterMap" type="com.school.mgmt.entity.Semester">
+        <id     property="semesterId"   column="semester_id"/>
+        <result property="semesterName" column="semester_name"/>
+        <result property="startDate"    column="start_date"/>
+        <result property="endDate"      column="end_date"/>
+        <result property="phase"        column="phase"/>
+        <result property="isCurrent"    column="is_current"/>
+    </resultMap>
+
+    <sql id="vorColumns">
+        s.semester_id, s.semester_name, s.start_date, s.end_date,
+        s.phase, s.is_current,
+        (SELECT COUNT(*) FROM course_offering co WHERE co.semester_id = s.semester_id) AS offering_count
+    </sql>
+
+    <select id="findAll" resultMap="AdminSemesterVOMap">
+        SELECT <include refid="vorColumns"/>
+        FROM semester s
+        ORDER BY s.start_date DESC
+    </select>
+
+    <select id="findVOById" resultMap="AdminSemesterVOMap">
+        SELECT <include refid="vorColumns"/>
+        FROM semester s
+        WHERE s.semester_id = #{semesterId}
+    </select>
+
+    <select id="findById" resultMap="SemesterMap">
+        SELECT semester_id, semester_name, start_date, end_date, phase, is_current
+        FROM semester
+        WHERE semester_id = #{semesterId}
+    </select>
+
+    <select id="countByName" resultType="long">
+        SELECT COUNT(*) FROM semester WHERE LOWER(TRIM(semester_name)) = LOWER(TRIM(#{semesterName}))
+    </select>
+
+    <select id="countByNameExcludingId" resultType="long">
+        SELECT COUNT(*) FROM semester
+        WHERE LOWER(TRIM(semester_name)) = LOWER(TRIM(#{semesterName}))
+          AND semester_id != #{excludeId}
+    </select>
+
+    <insert id="insert" parameterType="com.school.mgmt.entity.Semester"
+            useGeneratedKeys="true" keyProperty="semesterId">
+        INSERT INTO semester (semester_name, start_date, end_date, phase, is_current)
+        VALUES (#{semesterName}, #{startDate}, #{endDate}, #{phase}, #{isCurrent})
+    </insert>
+
+    <update id="update" parameterType="com.school.mgmt.entity.Semester">
+        UPDATE semester
+        SET semester_name = #{semesterName},
+            start_date    = #{startDate},
+            end_date      = #{endDate}
+        WHERE semester_id = #{semesterId}
+    </update>
+
+    <!--
+        决策 F:行锁,序列化并发"设当前"请求。
+        即使当前 0 行 is_current=1,SELECT FOR UPDATE 也会获取 gap lock /
+        意向锁,阻塞其他事务的写入,达到串行化。
+    -->
+    <select id="lockCurrentForUpdate" resultType="int">
+        SELECT semester_id FROM semester WHERE is_current = 1 FOR UPDATE
+    </select>
+
+    <update id="clearCurrent">
+        UPDATE semester SET is_current = 0 WHERE is_current = 1
+    </update>
+
+    <update id="setCurrent">
+        UPDATE semester SET is_current = 1 WHERE semester_id = #{semesterId}
+    </update>
+
+    <update id="updatePhase">
+        UPDATE semester SET phase = #{phase} WHERE semester_id = #{semesterId}
+    </update>
+</mapper>

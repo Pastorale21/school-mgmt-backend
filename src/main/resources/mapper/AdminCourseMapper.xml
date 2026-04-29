@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.AdminCourseMapper">
+
+    <resultMap id="AdminCourseVOMap" type="com.school.mgmt.dto.admin.AdminCourseVO">
+        <id     property="courseId"      column="course_id"/>
+        <result property="deptId"        column="dept_id"/>
+        <result property="deptName"      column="dept_name"/>
+        <result property="courseName"    column="course_name"/>
+        <result property="credits"       column="credits"/>
+        <result property="hours"         column="hours"/>
+        <result property="courseType"    column="course_type"/>
+        <result property="regularWeight" column="regular_weight"/>
+        <result property="examWeight"    column="exam_weight"/>
+        <result property="offeringCount" column="offering_count"/>
+    </resultMap>
+
+    <!--
+        过滤片段:count / list 共用,WHERE 严格一致,确保分页 total 准确。
+        keyword 命中 course_id 或 course_name(LIKE 通配)。
+    -->
+    <sql id="listFilters">
+        FROM course c
+        JOIN department d ON d.dept_id = c.dept_id
+        WHERE 1=1
+        <if test="deptId != null">
+          AND c.dept_id = #{deptId}
+        </if>
+        <if test="courseType != null and courseType != ''">
+          AND c.course_type = #{courseType}
+        </if>
+        <if test="keyword != null and keyword != ''">
+          AND (
+            c.course_id   LIKE CONCAT('%', #{keyword}, '%')
+            OR c.course_name LIKE CONCAT('%', #{keyword}, '%')
+          )
+        </if>
+    </sql>
+
+    <select id="countList" resultType="long">
+        SELECT COUNT(*)
+        <include refid="listFilters"/>
+    </select>
+
+    <select id="findList" resultMap="AdminCourseVOMap">
+        SELECT
+            c.course_id, c.dept_id, d.dept_name, c.course_name,
+            c.credits, c.hours, c.course_type,
+            c.regular_weight, c.exam_weight,
+            (SELECT COUNT(*) FROM course_offering co WHERE co.course_id = c.course_id) AS offering_count
+        <include refid="listFilters"/>
+        ORDER BY c.course_id ASC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="findVOById" resultMap="AdminCourseVOMap">
+        SELECT
+            c.course_id, c.dept_id, d.dept_name, c.course_name,
+            c.credits, c.hours, c.course_type,
+            c.regular_weight, c.exam_weight,
+            (SELECT COUNT(*) FROM course_offering co WHERE co.course_id = c.course_id) AS offering_count
+        FROM course c
+        JOIN department d ON d.dept_id = c.dept_id
+        WHERE c.course_id = #{courseId}
+    </select>
+
+    <select id="countById" resultType="long">
+        SELECT COUNT(*) FROM course WHERE course_id = #{courseId}
+    </select>
+
+    <select id="countDept" resultType="long">
+        SELECT COUNT(*) FROM department WHERE dept_id = #{deptId}
+    </select>
+
+    <select id="countOfferingsByCourseId" resultType="long">
+        SELECT COUNT(*) FROM course_offering WHERE course_id = #{courseId}
+    </select>
+
+    <insert id="insert" parameterType="com.school.mgmt.entity.Course">
+        INSERT INTO course (course_id, dept_id, course_name, credits, hours,
+                            course_type, regular_weight, exam_weight)
+        VALUES (#{courseId}, #{deptId}, #{courseName}, #{credits}, #{hours},
+                #{courseType}, #{regularWeight}, #{examWeight})
+    </insert>
+
+    <update id="update" parameterType="com.school.mgmt.entity.Course">
+        UPDATE course
+        SET dept_id        = #{deptId},
+            course_name    = #{courseName},
+            credits        = #{credits},
+            hours          = #{hours},
+            course_type    = #{courseType},
+            regular_weight = #{regularWeight},
+            exam_weight    = #{examWeight}
+        WHERE course_id = #{courseId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM course WHERE course_id = #{courseId}
+    </delete>
+</mapper>
