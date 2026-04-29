@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.AdminStatsMapper">
+
+    <resultMap id="GpaBucketMap" type="com.school.mgmt.dto.stats.GpaBucketVO">
+        <result property="rangeLabel"   column="range_label"/>
+        <result property="studentCount" column="student_count"/>
+    </resultMap>
+
+    <resultMap id="DeptGpaMap" type="com.school.mgmt.dto.stats.DeptGpaRankingVO">
+        <result property="deptId"       column="dept_id"/>
+        <result property="deptName"     column="dept_name"/>
+        <result property="studentCount" column="student_count"/>
+        <result property="avgGpa"       column="avg_gpa"/>
+        <result property="maxGpa"       column="max_gpa"/>
+        <result property="minGpa"       column="min_gpa"/>
+    </resultMap>
+
+    <resultMap id="CoursePopMap" type="com.school.mgmt.dto.stats.CoursePopularityVO">
+        <result property="courseId"      column="course_id"/>
+        <result property="courseName"    column="course_name"/>
+        <result property="enrollTotal"   column="enroll_total"/>
+        <result property="capacityTotal" column="capacity_total"/>
+    </resultMap>
+
+    <select id="countStudent"  resultType="long">SELECT COUNT(*) FROM student</select>
+    <select id="countTeacher"  resultType="long">SELECT COUNT(*) FROM teacher</select>
+    <select id="countCourse"   resultType="long">SELECT COUNT(*) FROM course</select>
+
+    <select id="countOfferingBySemester" resultType="long">
+        SELECT COUNT(*) FROM course_offering WHERE semester_id = #{semesterId}
+    </select>
+
+    <select id="countActiveEnrollmentBySemester" resultType="long">
+        SELECT COUNT(*)
+        FROM enrollment e
+        JOIN course_offering co ON e.offering_id = co.offering_id
+        WHERE co.semester_id = #{semesterId}
+          AND e.status IN ('selected', 'completed')
+    </select>
+
+    <select id="countAuditedGradeBySemester" resultType="long">
+        SELECT COUNT(*)
+        FROM grade g
+        JOIN enrollment e ON g.enrollment_id = e.enrollment_id
+        JOIN course_offering co ON e.offering_id = co.offering_id
+        WHERE co.semester_id = #{semesterId}
+          AND g.status = 'audited'
+    </select>
+
+    <select id="findSemesterName" resultType="string">
+        SELECT semester_name FROM semester WHERE semester_id = #{semesterId}
+    </select>
+
+    <select id="findCurrentSemesterId" resultType="java.lang.Integer">
+        SELECT semester_id FROM semester WHERE is_current = 1 LIMIT 1
+    </select>
+
+    <!--
+        A3 全校 GPA 分桶。SQL CASE 分组,GROUP BY 后 DB 端可能少桶(某档没人),
+        Service 层补全 5 个桶。
+    -->
+    <select id="gpaDistribution" resultMap="GpaBucketMap">
+        SELECT
+            CASE
+                WHEN gpa &gt;= 3.7 THEN '[3.7, 4.0]'
+                WHEN gpa &gt;= 3.0 THEN '[3.0, 3.7)'
+                WHEN gpa &gt;= 2.0 THEN '[2.0, 3.0)'
+                WHEN gpa &gt;= 1.0 THEN '[1.0, 2.0)'
+                ELSE                  '[0.0, 1.0)'
+            END AS range_label,
+            COUNT(*) AS student_count
+        FROM student
+        WHERE gpa IS NOT NULL
+        GROUP BY range_label
+    </select>
+
+    <!--
+        A4 院系 GPA 排名。JOIN department→major→student。
+        默认不含"0 学生院系"(JOIN 自然过滤);要含可改 LEFT JOIN,但答辩需多解释。
+    -->
+    <select id="deptGpaRanking" resultMap="DeptGpaMap">
+        SELECT
+            d.dept_id, d.dept_name,
+            COUNT(s.student_id)         AS student_count,
+            ROUND(AVG(s.gpa), 2)        AS avg_gpa,
+            MAX(s.gpa)                  AS max_gpa,
+            MIN(s.gpa)                  AS min_gpa
+        FROM department d
+        JOIN major m   ON m.dept_id    = d.dept_id
+        JOIN student s ON s.major_id   = m.major_id
+        WHERE s.gpa IS NOT NULL
+        GROUP BY d.dept_id, d.dept_name
+        ORDER BY avg_gpa DESC
+        LIMIT 200
+    </select>
+
+    <!--
+        A5 课程选课热度。聚合学期内同 course 的所有 offering。
+        fill_rate 在 Service 算(避免 SQL 端浮点除法 + 分母 0 处理)。
+    -->
+    <select id="coursePopularity" resultMap="CoursePopMap">
+        SELECT
+            c.course_id, c.course_name,
+            COALESCE(SUM(co.current_count), 0) AS enroll_total,
+            COALESCE(SUM(co.capacity), 0)      AS capacity_total
+        FROM course c
+        JOIN course_offering co ON co.course_id = c.course_id
+        WHERE co.semester_id = #{semesterId}
+        GROUP BY c.course_id, c.course_name
+        ORDER BY enroll_total DESC, c.course_id ASC
+        LIMIT #{top}
+    </select>
+</mapper>

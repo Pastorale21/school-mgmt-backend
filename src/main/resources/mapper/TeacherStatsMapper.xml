@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.TeacherStatsMapper">
+
+    <resultMap id="TeacherOfferingStatsMap" type="com.school.mgmt.dto.stats.TeacherOfferingStatsVO">
+        <id     property="offeringId"    column="offering_id"/>
+        <result property="courseName"    column="course_name"/>
+        <result property="classSection"  column="class_section"/>
+        <result property="enrolledCount" column="enrolled_count"/>
+        <result property="auditedCount"  column="audited_count"/>
+        <result property="avgTotalScore" column="avg_total_score"/>
+        <result property="passingCount"  column="passing_count"/>
+        <result property="maxScore"      column="max_score"/>
+        <result property="minScore"      column="min_score"/>
+    </resultMap>
+
+    <resultMap id="GradeBucketMap" type="com.school.mgmt.dto.stats.GradeBucketVO">
+        <result property="rangeLabel" column="range_label"/>
+        <result property="count"      column="cnt"/>
+    </resultMap>
+
+    <!--
+        T1 我开的课统计。每个 offering 一行,enrolled_count / audited_count / avg / max / min / passing_count
+        由多个子查询给出。passing_count 给 Service 算 pass_rate(分母 0 时 null)。
+    -->
+    <select id="myOfferingsStats" resultMap="TeacherOfferingStatsMap">
+        SELECT
+            co.offering_id,
+            c.course_name,
+            co.class_section,
+            (SELECT COUNT(*) FROM enrollment e
+              WHERE e.offering_id = co.offering_id
+                AND e.status IN ('selected','completed')) AS enrolled_count,
+            (SELECT COUNT(*) FROM grade g
+              JOIN enrollment e ON g.enrollment_id = e.enrollment_id
+              WHERE e.offering_id = co.offering_id
+                AND g.status = 'audited') AS audited_count,
+            (SELECT ROUND(AVG(g.total_score), 2) FROM grade g
+              JOIN enrollment e ON g.enrollment_id = e.enrollment_id
+              WHERE e.offering_id = co.offering_id
+                AND g.status = 'audited') AS avg_total_score,
+            (SELECT COUNT(*) FROM grade g
+              JOIN enrollment e ON g.enrollment_id = e.enrollment_id
+              WHERE e.offering_id = co.offering_id
+                AND g.status = 'audited'
+                AND g.total_score &gt;= 60) AS passing_count,
+            (SELECT MAX(g.total_score) FROM grade g
+              JOIN enrollment e ON g.enrollment_id = e.enrollment_id
+              WHERE e.offering_id = co.offering_id
+                AND g.status = 'audited') AS max_score,
+            (SELECT MIN(g.total_score) FROM grade g
+              JOIN enrollment e ON g.enrollment_id = e.enrollment_id
+              WHERE e.offering_id = co.offering_id
+                AND g.status = 'audited') AS min_score
+        FROM course_offering co
+        JOIN course c ON c.course_id = co.course_id
+        WHERE co.teacher_id  = #{teacherId}
+          AND co.semester_id = #{semesterId}
+        ORDER BY co.offering_id ASC
+    </select>
+
+    <!--
+        T2 单门课分布。CASE 分桶,DB 端可能少桶(0 计数桶不出现),Service 补全。
+    -->
+    <select id="gradeDistribution" resultMap="GradeBucketMap">
+        SELECT
+            CASE
+                WHEN g.total_score &gt;= 90 THEN '[90, 100]'
+                WHEN g.total_score &gt;= 80 THEN '[80, 90)'
+                WHEN g.total_score &gt;= 70 THEN '[70, 80)'
+                WHEN g.total_score &gt;= 60 THEN '[60, 70)'
+                ELSE                          '[0, 60)'
+            END AS range_label,
+            COUNT(*) AS cnt
+        FROM grade g
+        JOIN enrollment e ON g.enrollment_id = e.enrollment_id
+        WHERE e.offering_id = #{offeringId}
+          AND g.status      = 'audited'
+        GROUP BY range_label
+    </select>
+
+    <select id="countAuditedByOffering" resultType="long">
+        SELECT COUNT(*)
+        FROM grade g
+        JOIN enrollment e ON g.enrollment_id = e.enrollment_id
+        WHERE e.offering_id = #{offeringId}
+          AND g.status      = 'audited'
+    </select>
+</mapper>

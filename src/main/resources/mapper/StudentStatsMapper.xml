@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.school.mgmt.mapper.StudentStatsMapper">
+
+    <resultMap id="GpaTrendMap" type="com.school.mgmt.dto.stats.GpaTrendVO">
+        <result property="semesterId"    column="semester_id"/>
+        <result property="semesterName"  column="semester_name"/>
+        <result property="semesterGpa"   column="semester_gpa"/>
+        <result property="creditsEarned" column="credits_earned"/>
+    </resultMap>
+
+    <resultMap id="CreditsBucketMap" type="com.school.mgmt.dto.stats.CreditsBucketVO">
+        <result property="courseType" column="course_type"/>
+        <result property="credits"    column="credits"/>
+    </resultMap>
+
+    <resultMap id="RankMap" type="com.school.mgmt.dto.stats.RankInMajorVO">
+        <result property="studentId"    column="student_id"/>
+        <result property="name"         column="name"/>
+        <result property="majorId"      column="major_id"/>
+        <result property="majorName"    column="major_name"/>
+        <result property="myGpa"        column="my_gpa"/>
+        <result property="rank"         column="my_rank"/>
+        <result property="totalInMajor" column="total_in_major"/>
+    </resultMap>
+
+    <!--
+        S1 学期 GPA 趋势。GROUP BY semester,SUM(gpa*credits)/SUM(credits) 仅 audited。
+        挂科 0 计入分母(与 §8 存储过程严格档算法一致)。
+    -->
+    <select id="gpaTrend" resultMap="GpaTrendMap">
+        SELECT
+            s.semester_id,
+            s.semester_name,
+            ROUND(SUM(g.gpa * c.credits) / SUM(c.credits), 2) AS semester_gpa,
+            SUM(c.credits) AS credits_earned
+        FROM grade g
+        JOIN enrollment      e  ON g.enrollment_id = e.enrollment_id
+        JOIN course_offering co ON co.offering_id  = e.offering_id
+        JOIN course          c  ON c.course_id     = co.course_id
+        JOIN semester        s  ON s.semester_id   = co.semester_id
+        WHERE e.student_id = #{studentId}
+          AND g.status     = 'audited'
+        GROUP BY s.semester_id, s.semester_name, s.start_date
+        ORDER BY s.start_date ASC
+    </select>
+
+    <!--
+        S2 学分按 course_type 分组,仅 audited grade。
+        ratio / total 在 Service 算。
+    -->
+    <select id="creditsByType" resultMap="CreditsBucketMap">
+        SELECT
+            c.course_type,
+            SUM(c.credits) AS credits
+        FROM grade g
+        JOIN enrollment      e  ON g.enrollment_id = e.enrollment_id
+        JOIN course_offering co ON co.offering_id  = e.offering_id
+        JOIN course          c  ON c.course_id     = co.course_id
+        WHERE e.student_id = #{studentId}
+          AND g.status     = 'audited'
+        GROUP BY c.course_type
+        ORDER BY credits DESC
+    </select>
+
+    <!--
+        S3 排名(MySQL 8.0 DENSE_RANK)。
+        子查询给同 major 内每个学生算 rank + 总人数;外层取目标学生那行。
+        gpa IS NULL 不参与排名。如果目标学生 gpa 为 NULL,SELECT 拿不到记录 → null,
+        Service 层兜底用 fallback row(查 student 基本信息但 gpa/rank null)。
+    -->
+    <select id="rankInMajor" resultMap="RankMap">
+        SELECT *
+        FROM (
+            SELECT
+                s.student_id,
+                s.name,
+                s.major_id,
+                m.major_name,
+                s.gpa AS my_gpa,
+                DENSE_RANK() OVER (PARTITION BY s.major_id ORDER BY s.gpa DESC) AS my_rank,
+                COUNT(*) OVER (PARTITION BY s.major_id) AS total_in_major
+            FROM student s
+            JOIN major m ON m.major_id = s.major_id
+            WHERE s.gpa IS NOT NULL
+        ) ranked
+        WHERE student_id = #{studentId}
+    </select>
+</mapper>
