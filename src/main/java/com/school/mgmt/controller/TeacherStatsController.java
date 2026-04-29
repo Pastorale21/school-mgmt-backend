@@ -16,10 +16,17 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * 4b-4 教师统计:我开的课统计 + 单门课成绩分布。
+ * teacher - statistics
  *
- * 安全:teacher_id 永远从 UserContext 取,不接受前端传(防越权)。
- * stat-T2 复用 4b-2 的 TeacherOfferingService.assertOfferingOwnedByMe 校验 offering 归属。
+ * <p>教师视角统计分析,2 接口:我开的课统计(每条 offering 含 enrolled / audited /
+ * 平均 / 及格率 / 最高最低分)+ 单门课成绩分布(5 桶,Service 层补全空桶)。
+ * teacher_id 从 UserContext 取,T2 复用 TeacherOfferingService.assertOfferingOwnedByMe 防越权。
+ *
+ * <p><b>权限要求:</b>仅教师
+ * <p><b>错误码段:</b>无业务错误码(只读;越权返 1004)
+ *
+ * @author school-mgmt
+ * @since Step 4b-4
  */
 @RestController
 @RequestMapping("/api/teacher/stats")

@@ -20,6 +20,19 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/**
+ * admin - semester
+ *
+ * <p>学期管理,5 接口:列表 / 新增 / 修改 / <b>设当前学期</b>(@Transactional + SELECT FOR UPDATE
+ * 序列化并发)/ <b>切换 phase</b>(严格状态机 not_started → enrolling → teaching → grading → finished,
+ * force=true 兜底)。
+ *
+ * <p><b>权限要求:</b>仅管理员
+ * <p><b>错误码段:</b>3020 / 3021 / 3023 / 3030(学期专属)
+ *
+ * @author school-mgmt
+ * @since Step 4b-2-①
+ */
 @RestController
 @RequestMapping("/api/admin/semesters")
 @RequiresRole(Role.ADMIN)

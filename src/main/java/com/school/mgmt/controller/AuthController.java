@@ -17,6 +17,18 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * auth
+ *
+ * <p>认证模块,提供登录 / 登出 / 获取当前用户 / 修改密码,4 接口。
+ * 登录成功后签发 JWT,客户端后续请求需带 Authorization: Bearer {token}。
+ *
+ * <p><b>权限要求:</b>登录公开;其他需已登录用户
+ * <p><b>错误码段:</b>1001-1007(认证段)
+ *
+ * @author school-mgmt
+ * @since Step 1+2
+ */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {

@@ -13,7 +13,16 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 管理员模块。adm-* 接口都加在这里,类级 @RequiresRole(ADMIN) 统一管控。
+ * admin - system
+ *
+ * <p>管理员系统级运维接口,目前 1 个接口:refresh-cache(GPA 缓存手动刷新兜底,
+ * 与 admin - GPA rule 模块的 afterCommit 自动刷新形成主路径+兜底防御)。
+ *
+ * <p><b>权限要求:</b>仅管理员
+ * <p><b>错误码段:</b>无业务错误码(只读 + cache refresh)
+ *
+ * @author school-mgmt
+ * @since Step 4a
  */
 @RestController
 @RequestMapping("/api/admin")

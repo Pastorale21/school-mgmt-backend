@@ -26,11 +26,18 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * adm-O1~O7 开课 + 排课管理。类级 @RequiresRole(ADMIN)。
+ * admin - offering &amp; schedule
  *
- * 路由分两组:
- *   /api/admin/offerings           CRUD + O5 加 schedule
- *   /api/admin/schedules/{id}      O6 改 / O7 删 单条 schedule(scheduleId 全局唯一,不挂 offering 路径下)
+ * <p>开课 + 排课管理,7 接口:offering 列表 / 新增(嵌套 schedules)/ 修改 / 删除 +
+ * schedule 加 / 改 / 删。<b>时间冲突</b>走 SQL 三维区间相交(教师 + 教室 双向校验);
+ * <b>phase × 操作矩阵</b>:除改 capacity 在 enrolling 也允许外,其他全限定 not_started。
+ * 路由分两组:/api/admin/offerings(offering CRUD + O5 加 schedule)/ /api/admin/schedules/{id}(O6/O7)。
+ *
+ * <p><b>权限要求:</b>仅管理员
+ * <p><b>错误码段:</b>3001-3003(时间冲突)+ 3040-3043(offering 专属)
+ *
+ * @author school-mgmt
+ * @since Step 4b-2-②
  */
 @RestController
 @RequestMapping("/api/admin")

@@ -15,9 +15,17 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * 4b-4 学生统计:GPA 趋势 / 学分占比 / 在专业的排名(DENSE_RANK)。
+ * student - statistics
  *
- * 安全:student_id 永远从 UserContext 取。
+ * <p>学生视角统计分析,3 接口:学期 GPA 趋势 / 各类型课程学分占比 /
+ * 在专业的排名(MySQL 8.0 DENSE_RANK,同 GPA 共享名次,gpa IS NULL 兜底)。
+ * student_id 从 UserContext 取,前端不可越权传他人 ID。
+ *
+ * <p><b>权限要求:</b>仅学生
+ * <p><b>错误码段:</b>无业务错误码(全只读)
+ *
+ * @author school-mgmt
+ * @since Step 4b-4
  */
 @RestController
 @RequestMapping("/api/student/stats")

@@ -25,10 +25,16 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * adm-D 院系 CRUD。类级 @RequiresRole(ADMIN)。
+ * admin - department
  *
- * 与 AdminController 平级:那个仅放 GPA 缓存刷新的兜底接口;
- * 子模块 CRUD 拆到独立类(adm-D / adm-M / adm-S 等),避免单文件过长。
+ * <p>院系管理 CRUD,5 接口:列表(含 major / teacher / course 关联统计)/ 详情 /
+ * 新增 / 修改 / 删除(删前 FK 引用检查,被引用拒绝并返回具体数字 msg)。
+ *
+ * <p><b>权限要求:</b>仅管理员
+ * <p><b>错误码段:</b>9003 通用操作冲突(无独立段位),复用 9001 / 9002
+ *
+ * @author school-mgmt
+ * @since Step 4b-1-①
  */
 @RestController
 @RequestMapping("/api/admin/departments")

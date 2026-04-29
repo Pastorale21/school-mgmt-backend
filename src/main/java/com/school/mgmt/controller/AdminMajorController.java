@@ -24,6 +24,19 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * admin - major
+ *
+ * <p>专业管理 CRUD,5 接口:列表(含 student 关联统计 + dept_name)/ 详情 /
+ * 新增 / 修改(允许改 dept_id)/ 删除(删前 student FK 检查)。
+ * 命名空间唯一:同 dept_id 下 major_name 不可重复,跨 dept_id 可重名。
+ *
+ * <p><b>权限要求:</b>仅管理员
+ * <p><b>错误码段:</b>9003 通用操作冲突(无独立段位),复用 9001 / 9002
+ *
+ * @author school-mgmt
+ * @since Step 4b-1-①
+ */
 @RestController
 @RequestMapping("/api/admin/majors")
 @RequiresRole(Role.ADMIN)

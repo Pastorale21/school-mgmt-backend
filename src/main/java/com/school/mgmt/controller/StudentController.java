@@ -23,11 +23,16 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * 学生模块 Controller。
- * 路径:/api/student/**,JwtInterceptor 拦截 → UserContext 写入 → Service 内 requireRole("student")。
+ * student
  *
- * 所有 query 参数与文档保持 snake_case,通过 @RequestParam("xxx") 显式绑定到 camelCase Java 变量
- * (Spring 的 @RequestParam 默认按参数名匹配,不像 @RequestBody 走 Jackson 全局策略)。
+ * <p>学生端业务接口,7 接口:个人 profile / 可选课列表 / 课程详情 / 选课 / 退课 / 我的课表 / 我的成绩。
+ * Service 层通过 UserContext 拿当前 student_id,前端不可越权传他人 ID。
+ *
+ * <p><b>权限要求:</b>仅学生
+ * <p><b>错误码段:</b>4001-4008(选课段)
+ *
+ * @author school-mgmt
+ * @since Step 3
  */
 @RestController
 @RequestMapping("/api/student")

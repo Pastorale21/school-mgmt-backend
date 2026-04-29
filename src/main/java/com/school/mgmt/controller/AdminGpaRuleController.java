@@ -23,14 +23,19 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * adm-GR1~GR4 GPA 规则 CRUD。
+ * admin - GPA rule
  *
- * 与 AdminController.refreshGpaRuleCache(POST /api/admin/gpa-rules/refresh-cache)的关系:
- *   主路径   GR2/3/4 写库 + 事务 afterCommit 自动刷新
- *   兜底     refresh-cache 手动触发(给"有人直接 SQL 改了 gpa_rule 表"的场景)
+ * <p>GPA 规则 CRUD,4 业务接口 + 1 调试端点:列表 / 新增 / 修改 / 删除 / cache-snapshot。
+ * 严格<b>闭合校验</b>(模拟规则集 → 起点 0 + 相邻衔接 + 终点 ≥ 100);
+ * 缓存<b>双重防御</b>:写库后 afterCommit 自动刷主路径 + {@link AdminController} 的
+ * refresh-cache 手动兜底。<code>GET /cache-snapshot</code> 反射读 GpaRuleCache 内存,
+ * 与 DB 现状对照,可一眼看出失同步。
  *
- * 同时暴露 GET /cache-snapshot 反映"缓存当前状态",与 GET / 的"DB 现状"对照,可发现
- * 二者不一致的失同步场景(理论上不应出现)。
+ * <p><b>权限要求:</b>仅管理员
+ * <p><b>错误码段:</b>6001-6003(GPA 规则专属)
+ *
+ * @author school-mgmt
+ * @since Step 4b-3-②
  */
 @RestController
 @RequestMapping("/api/admin/gpa-rules")

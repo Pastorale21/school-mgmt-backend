@@ -21,10 +21,18 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Map;
 
 /**
- * adm-G1~G4 成绩审核。类级 @RequiresRole(ADMIN)。
+ * admin - grade audit
  *
- * G1/G3/G4 路由都用 /api/admin/...,G2 复用 /api/admin/offerings/{id}/grades 风格,
- * 与 4b-2 的 admin offering 路由族保持一致。
+ * <p>成绩审核(<b>作业 §8 命门</b>),4 接口:待审列表 / 单门课明细 / 审核通过 / 打回。
+ * 审核走<b>双重防御</b>:Service 显式 CALL recalc_student_gpa 主路径 +
+ * 触发器 trg_grade_audit_recalc AFTER UPDATE 兜底,即使绕过应用层 student.gpa 也保持一致。
+ * audited 是终态,reject 仅作用于 submitted。
+ *
+ * <p><b>权限要求:</b>仅管理员
+ * <p><b>错误码段:</b>5006-5008(审核专属)
+ *
+ * @author school-mgmt
+ * @since Step 4b-3-①
  */
 @RestController
 @RequestMapping("/api/admin")

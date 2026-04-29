@@ -25,9 +25,16 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 教师模块 Controller。
- * 类级 @RequiresRole(Role.TEACHER) 一刀切,后续 tea-2/3/4 不重复打。
- * Service 层第一行仍调 UserContext.requireRole(ROLE),双保险。
+ * teacher
+ *
+ * <p>教师端业务接口,4 接口:我开的课 / 选课名单 / 批量录成绩 / 提交成绩。
+ * 类级 @RequiresRole(TEACHER) 与 Service 层 requireRole 双保险。
+ *
+ * <p><b>权限要求:</b>仅教师
+ * <p><b>错误码段:</b>5001-5005(成绩录入段)
+ *
+ * @author school-mgmt
+ * @since Step 4a
  */
 @RestController
 @RequestMapping("/api/teacher")

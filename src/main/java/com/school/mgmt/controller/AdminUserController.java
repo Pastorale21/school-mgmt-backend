@@ -27,10 +27,16 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * adm-U1 ~ U6 用户管理。类级 @RequiresRole(ADMIN)。
+ * admin - user management
  *
- * GET 接口的 query 参数全部用 @RequestParam("snake_case") 显式映射 ——
- * Spring BeanWrapper 不走 Jackson SnakeCase 策略,4b-1-① 踩过这个坑。
+ * <p>用户基础 CRUD + Excel 批量导入,共 7 接口:列表 / 详情 / 新增(含嵌套 profile) /
+ * 修改(部分更新)/ 启停用 / 重置密码 / Excel 批量导入(student / teacher 两种 role)。
+ *
+ * <p><b>权限要求:</b>仅管理员
+ * <p><b>错误码段:</b>2001-2003(用户专属,共用 1xxx 认证段)
+ *
+ * @author school-mgmt
+ * @since Step 4b-1-② / Step 4b-1-③
  */
 @RestController
 @RequestMapping("/api/admin/users")

@@ -21,10 +21,16 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * adm-C1~C5 课程 CRUD。
+ * admin - course
  *
- * GET 列表的 query 参数全部用 @RequestParam("snake_case") 显式映射 ——
- * Spring BeanWrapper 不走 Jackson SnakeCase 策略,4b-1 已经踩过这个坑。
+ * <p>课程管理 CRUD,5 接口:列表(筛选 dept / type / keyword,含 offering 关联统计)/
+ * 详情 / 新增(权重和必须 == 1.0,BigDecimal compareTo 校验)/ 修改 / 删除(删前 offering FK 检查)。
+ *
+ * <p><b>权限要求:</b>仅管理员
+ * <p><b>错误码段:</b>3010-3012(课程专属),复用 9001 / 9002
+ *
+ * @author school-mgmt
+ * @since Step 4b-2-①
  */
 @RestController
 @RequestMapping("/api/admin/courses")

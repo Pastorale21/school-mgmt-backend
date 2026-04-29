@@ -17,10 +17,17 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * 4b-4 管理员统计:全校概览 / GPA 分布 / 院系排名 / 课程热度。
+ * admin - statistics
  *
- * 决策 6:挂在独立 stats controller(项目已用子模块拆 controller),不混进 AdminController stub。
- * 决策 1:统计只看 audited grade 和 selected/completed enrollment(由 mapper 层 WHERE 过滤)。
+ * <p>管理员视角统计分析,4 接口:全校概览 dashboard / GPA 分布直方图(5 桶)/
+ * 各院系 GPA 排名 / 课程选课热度 TOP N。统一口径:只算 audited grade 和
+ * selected/completed enrollment,排除 dropped / draft / submitted。
+ *
+ * <p><b>权限要求:</b>仅管理员
+ * <p><b>错误码段:</b>无业务错误码(全只读)
+ *
+ * @author school-mgmt
+ * @since Step 4b-4
  */
 @RestController
 @RequestMapping("/api/admin/stats")
